@@ -1,7 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Generic Trusted Execution Environment Configuration
-if TEE
-
 menu "TEE drivers"
 
 config MTK_TEE_GP_SUPPORT
@@ -19,5 +17,3 @@ source "drivers/tee/gud/Kconfig"
 source "drivers/tee/teei/Kconfig"
 source "drivers/tee/optee/Kconfig.mtk"
 endmenu
-
-endif
