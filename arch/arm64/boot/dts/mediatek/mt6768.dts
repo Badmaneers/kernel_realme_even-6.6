@@ -3512,12 +3512,16 @@ aliases {
 
 		touch_ts@0 {
 			reg = <0>;
-			compatible = "novatek,NVT-ts-spi", "novatek,nf_nt36525b";
+			compatible = "novatek,NVT-ts-spi", "novatek,nf_nt36525b",
+				     "ilitek,ili9882n", "ilitek,ili7807s",
+				     "ilitek,ilitek-ts-spi";
 			spi-max-frequency = <9600000>;
 			status = "okay";
 
 			novatek,reset-gpio = <&pio 23 0x00>;
 			novatek,irq-gpio = <&pio 1 0x2002>;
+			ilitek,reset-gpio = <&pio 23 GPIO_ACTIVE_HIGH>;
+			ilitek,irq-gpio = <&pio 1 GPIO_ACTIVE_HIGH>;
 		};
 	};
 

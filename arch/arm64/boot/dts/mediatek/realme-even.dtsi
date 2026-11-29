@@ -195,13 +195,17 @@
 	#size-cells = <0>;
 
 	touch_ts@0 {
-		compatible = "novatek,NVT-ts-spi", "novatek,nf_nt36525b";
+		compatible = "novatek,NVT-ts-spi", "novatek,nf_nt36525b",
+			     "ilitek,ili9882n", "ilitek,ili7807s",
+			     "ilitek,ilitek-ts-spi";
 		reg = <0>;
 		spi-max-frequency = <9600000>;
 		status = "okay";
 
 		novatek,reset-gpio = <&pio 23 GPIO_ACTIVE_HIGH>;
 		novatek,irq-gpio = <&pio 1 GPIO_ACTIVE_HIGH>;
+		ilitek,reset-gpio = <&pio 23 GPIO_ACTIVE_HIGH>;
+		ilitek,irq-gpio = <&pio 1 GPIO_ACTIVE_HIGH>;
 		interrupt-parent = <&pio>;
 		interrupts = <1 IRQ_TYPE_EDGE_FALLING>;
 		novatek,swrst-n8-addr = <0x03F0FE>;

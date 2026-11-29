@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config TOUCHSCREEN_ILITEK_V3
+	tristate "Ilitek ILI9882N / ILI7807S SPI TDDI touchscreen"
+	depends on SPI
+	help
+	  Say Y here if you have an Ilitek ILI9882N or ILI7807S SPI TDDI
+	  touchscreen controller (used in Realme C25 / C25s).
