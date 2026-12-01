@@ -15,6 +15,7 @@
  * more details.
  *
  */
+#include <linux/init.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/interrupt.h>
@@ -2631,6 +2632,15 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 #if ((TOUCH_KEY_NUM > 0) || WAKEUP_GESTURE)
 	int32_t retry = 0;
 #endif
+
+	if (saved_command_line &&
+	    (strstr(saved_command_line, "ilt9882n") ||
+	     strstr(saved_command_line, "ilt7807s") ||
+	     strstr(saved_command_line, "ili9882n") ||
+	     strstr(saved_command_line, "ili7807s"))) {
+		NVT_LOG("non-novatek lcm detected on cmdline, skipping probe\n");
+		return -ENODEV;
+	}
 
 #if defined(CONFIG_DRM_PANEL)
 	dp = client->dev.of_node;
