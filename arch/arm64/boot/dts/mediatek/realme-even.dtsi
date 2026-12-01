@@ -233,6 +233,36 @@
 		pinctrl-0 = <&sgm41512_int_default>;
 	};
 
+	bq2589x@6a {
+		compatible = "sy6970";
+		reg = <0x6a>;
+		status = "okay";
+		interrupt-parent = <&pio>;
+		interrupts = <20 IRQ_TYPE_EDGE_FALLING 20 0>;
+		ti,bq2589x,usb-vlim = <4400>;
+		ti,bq2589x,precharge-current = <256>;
+		ti,bq2589x,termination-current = <250>;
+		ti,bq2589x,charge-detect-enable;
+		charger_name = "primary_chg";
+	};
+
+	rt9471@53 {
+		compatible = "richtek,rt9471";
+		reg = <0x53>;
+		status = "okay";
+		charger_name = "secondary_chg";
+		chg_alias_name = "rt9471_chg";
+		rm-dev-addr = /bits/ 8 <0x53>;
+		rm-name = "rt9471";
+		vac_ovp = <14000000>;
+		mivr = <4400000>;
+		aicr = <500000>;
+		cv = <4350000>;
+		ichg = <1000000>;
+		ieoc = <200000>;
+		en_qon_rst;
+	};
+
 	sia81xx_i2c_L: sia81xx_i2c@L {
 		compatible = "si,sia81xx-i2c";
 		reg = <0x58>;
