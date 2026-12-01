@@ -34,5 +34,5 @@ obj-$(CONFIG_APPLE_DART) += apple-dart.o
 
 # MediaTek / Oplus built-in device drivers
 ifeq ($(CONFIG_DEVICE_MODULES_ALLOW_BUILTIN),y)
-include $(src)/Makefile.mtk
+include $(srctree)/$(src)/Makefile.mtk
 endif

@@ -88,5 +88,5 @@ obj-$(CONFIG_DRM_PANEL_XINPENG_XPP055C272) += panel-xinpeng-xpp055c272.o
 
 # MediaTek / Oplus built-in device drivers
 ifeq ($(CONFIG_DEVICE_MODULES_ALLOW_BUILTIN),y)
-include $(src)/Makefile.mtk
+include $(srctree)/$(src)/Makefile.mtk
 endif

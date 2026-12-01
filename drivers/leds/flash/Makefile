@@ -14,5 +14,5 @@ obj-$(CONFIG_LEDS_SGM3140)	+= leds-sgm3140.o
 
 # MediaTek / Oplus built-in device drivers
 ifeq ($(CONFIG_DEVICE_MODULES_ALLOW_BUILTIN),y)
-include $(src)/Makefile.mtk
+include $(srctree)/$(src)/Makefile.mtk
 endif

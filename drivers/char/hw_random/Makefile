@@ -52,5 +52,5 @@ obj-$(CONFIG_HW_RANDOM_JH7110) += jh7110-trng.o
 
 # MediaTek / Oplus built-in device drivers
 ifeq ($(CONFIG_DEVICE_MODULES_ALLOW_BUILTIN),y)
-include $(src)/Makefile.mtk
+include $(srctree)/$(src)/Makefile.mtk
 endif

@@ -187,5 +187,5 @@ obj-$(CONFIG_RTC_DRV_ZYNQMP)	+= rtc-zynqmp.o
 
 # MediaTek / Oplus built-in device drivers
 ifeq ($(CONFIG_DEVICE_MODULES_ALLOW_BUILTIN),y)
-include $(src)/Makefile.mtk
+include $(srctree)/$(src)/Makefile.mtk
 endif

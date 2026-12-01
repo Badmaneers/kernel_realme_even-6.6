@@ -12,5 +12,5 @@ obj-$(CONFIG_SND_SOC_MT8195) += mt8195/
 
 # MediaTek / Oplus built-in device drivers
 ifeq ($(CONFIG_DEVICE_MODULES_ALLOW_BUILTIN),y)
-include $(src)/Makefile.mtk
+include $(srctree)/$(src)/Makefile.mtk
 endif

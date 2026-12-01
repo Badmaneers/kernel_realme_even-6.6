@@ -7,5 +7,5 @@ obj-$(CONFIG_MIPI_I3C_HCI)		+= mipi-i3c-hci/
 
 # MediaTek / Oplus built-in device drivers
 ifeq ($(CONFIG_DEVICE_MODULES_ALLOW_BUILTIN),y)
-include $(src)/Makefile.mtk
+include $(srctree)/$(src)/Makefile.mtk
 endif
