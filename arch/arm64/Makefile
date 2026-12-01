@@ -150,7 +150,13 @@ libs-$(CONFIG_EFI_STUB) += $(objtree)/drivers/firmware/efi/libstub/lib.a
 # Default target when executing plain make
 boot		:= arch/arm64/boot
 
-ifeq ($(CONFIG_EFI_ZBOOT),)
+ifeq ($(CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE),y)
+KBUILD_IMAGE	:= $(boot)/$(subst $\",,$(CONFIG_BUILD_ARM64_APPENDED_KERNEL_IMAGE_NAME))
+SELECTED_DTBS	:= $(addprefix $(boot)/dts/,$(addsuffix .dtb,$(subst $\",,$(CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE_NAMES))))
+ifeq ($(CONFIG_BUILD_ARM64_DTB_OVERLAY_IMAGE),y)
+SELECTED_DTBS	+= $(addprefix $(boot)/dts/,$(addsuffix .dtbo,$(subst $\",,$(CONFIG_BUILD_ARM64_DTB_OVERLAY_IMAGE_NAMES))))
+endif
+else ifeq ($(CONFIG_EFI_ZBOOT),)
 KBUILD_IMAGE	:= $(boot)/Image.gz
 else
 KBUILD_IMAGE	:= $(boot)/vmlinuz.efi
@@ -165,6 +171,12 @@ vmlinuz.efi: Image
 Image vmlinuz.efi: vmlinux
 	$(Q)$(MAKE) $(build)=$(boot) $(boot)/$@
 
+PHONY += selected_dtbs
+selected_dtbs: prepare scripts
+	$(Q)$(MAKE) $(build)=$(boot)/dts/mediatek
+
+Image.gz-dtb: Image.gz selected_dtbs
+Image-dtb: Image selected_dtbs
 Image.%: Image
 	$(Q)$(MAKE) $(build)=$(boot) $(boot)/$@
 

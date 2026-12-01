@@ -7,8 +7,18 @@ DTC_INCLUDE += $(srctree)/arch/$(SRCARCH)/boot/dts
 DTC_INCLUDE += $(srctree)/arch/$(SRCARCH)/boot/dts/mediatek
 DTC_FLAGS += -@
 
+ifeq ($(strip $(CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE)),y)
+dtb-y += $(addsuffix .dtb, $(notdir $(subst $\",,$(CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE_NAMES))))
+ifeq ($(strip $(CONFIG_BUILD_ARM64_DTB_OVERLAY_IMAGE)),y)
+dtb-y += $(addsuffix .dtbo, $(notdir $(subst $\",,$(CONFIG_BUILD_ARM64_DTB_OVERLAY_IMAGE_NAMES))))
+endif
+else
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt6768.dtb
+ifeq ($(CONFIG_BUILD_ARM64_DTB_OVERLAY_IMAGE),y)
+dtb-y += $(addsuffix .dtbo, $(notdir $(subst $\",,$(CONFIG_BUILD_ARM64_DTB_OVERLAY_IMAGE_NAMES))))
+else
 dtb-$(CONFIG_ARCH_MEDIATEK) += realme-even.dtbo
+endif
 
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt2712-evb.dtb
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt6755-evb.dtb
@@ -65,3 +75,4 @@ dtb-$(CONFIG_ARCH_MEDIATEK) += mt8195-demo.dtb
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt8195-evb.dtb
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt8365-evk.dtb
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt8516-pumpkin.dtb
+endif
