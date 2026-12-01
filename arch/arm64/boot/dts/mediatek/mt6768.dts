@@ -3590,7 +3590,7 @@ aliases {
 		pericfg= <&pericfg>;
 		interrupt-names = "mc";
 		phys = <&u2port0 PHY_TYPE_USB2>;
-		dr_mode = "peripheral";
+		dr_mode = "otg";
 		usb-role-switch;
 		usb_phy_offset = <0x800>;
 		cdp-block;
