@@ -1424,7 +1424,7 @@ static int __init mtk_rtc_init(void)
 }
 
 #if IS_BUILTIN(CONFIG_DEVICE_MODULES_RTC_DRV_MT6397)
-subsys_initcall(mtk_rtc_init);
+subsys_initcall_sync(mtk_rtc_init);
 #else
 module_init(mtk_rtc_init);
 #endif
