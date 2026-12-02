@@ -46,12 +46,18 @@
 static inline unsigned int virq_to_hwirq(unsigned int virq)
 {
 	struct irq_desc *desc;
-	unsigned int hwirq;
+	struct irq_data *data;
 
 	desc = irq_to_desc(virq);
 	WARN_ON(!desc);
-	hwirq = desc ? desc->irq_data.hwirq : 0;
-	return hwirq;
+	if (!desc)
+		return 0;
+
+	data = &desc->irq_data;
+	while (data->parent_data)
+		data = data->parent_data;
+
+	return data->hwirq;
 }
 
 char __attribute__((weak)) *spm_vcorefs_dump_dvfs_regs(char *p)
