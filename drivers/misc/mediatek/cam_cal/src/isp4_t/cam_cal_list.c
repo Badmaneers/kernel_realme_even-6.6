@@ -48,6 +48,9 @@ struct stCAM_CAL_LIST_STRUCT g_camCalList[] = {
 	{S5K4H7_SENSOR_ID, 0xA0, zte_s5k4h7_read_region},
 	{S5K4H7SUB_SENSOR_ID, 0xA0, zte_s5k4h7_sub_read_region},
 #endif
+	{EVEN_QTECH_MAIN_S5KGM1ST03_SENSOR_ID, 0xA0, Common_read_region, MAX_EEPROM_SIZE_16K},
+	{EVEN_QTECH_MAIN_OV13B10_SENSOR_ID, 0xA0, Common_read_region, MAX_EEPROM_SIZE_16K},
+	{EVEN_SHINETECH_MAIN_S5KJN103_SENSOR_ID, 0xA0, Common_read_region, MAX_EEPROM_SIZE_16K},
 	/*  ADD before this line */
 	{0, 0, 0}       /*end of list */
 };
