@@ -534,10 +534,8 @@ static int dvfsrc_wait_for_vcore_level(struct mtk_dvfsrc *dvfsrc, u32 level)
 {
 	const struct dvfsrc_opp *curr;
 
-	if (!dvfsrc->curr_opps->opps) {
-		pr_info("[%s] opps is nul!\n", __func__);
-		return -1;
-	}
+	if (!dvfsrc->curr_opps || !dvfsrc->curr_opps->opps)
+		return 0;
 
 	return readx_poll_timeout_atomic(get_current_opp, dvfsrc, curr,
 		curr->vcore_opp >= level, STARTUP_TIME,
