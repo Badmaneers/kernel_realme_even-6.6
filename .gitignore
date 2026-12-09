@@ -172,6 +172,5 @@ sphinx_*/
 
 # Build outputs & local signing keys
 out/
-certs/mtk_signing_key.pem
 clang
 anykernel
