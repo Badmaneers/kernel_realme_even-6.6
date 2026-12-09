@@ -115,7 +115,7 @@ static int compat_preserve_vfp_context(struct compat_vfp_sigframe __user *frame)
 	 */
 	for (i = 0; i < ARRAY_SIZE(frame->ufp.fpregs); i += 2) {
 		union __fpsimd_vreg vreg = {
-			.raw = fpsimd->vregs[i >> 1],
+			.raw = *(const __uint128_t *)fpsimd->vregs[i >> 1],
 		};
 
 		__put_user_error(vreg.lo, &frame->ufp.fpregs[i], err);
@@ -161,7 +161,7 @@ static int compat_restore_vfp_context(struct compat_vfp_sigframe __user *frame)
 
 		__get_user_error(vreg.lo, &frame->ufp.fpregs[i], err);
 		__get_user_error(vreg.hi, &frame->ufp.fpregs[i + 1], err);
-		fpsimd.vregs[i >> 1] = vreg.raw;
+		*(__uint128_t *)fpsimd.vregs[i >> 1] = vreg.raw;
 	}
 
 	/* Extract the fpsr and the fpcr from the fpscr */

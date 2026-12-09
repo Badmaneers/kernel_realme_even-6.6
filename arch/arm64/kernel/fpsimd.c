@@ -660,7 +660,7 @@ static void __fpsimd_to_sve(void *sst, struct user_fpsimd_state const *fst,
 
 	for (i = 0; i < SVE_NUM_ZREGS; ++i) {
 		p = (__uint128_t *)ZREG(sst, vq, i);
-		*p = arm64_cpu_to_le128(fst->vregs[i]);
+		*p = arm64_cpu_to_le128(*(const __uint128_t *)fst->vregs[i]);
 	}
 }
 
@@ -715,7 +715,7 @@ static void sve_to_fpsimd(struct task_struct *task)
 	vq = sve_vq_from_vl(vl);
 	for (i = 0; i < SVE_NUM_ZREGS; ++i) {
 		p = (__uint128_t const *)ZREG(sst, vq, i);
-		fst->vregs[i] = arm64_le128_to_cpu(*p);
+		*(__uint128_t *)fst->vregs[i] = arm64_le128_to_cpu(*p);
 	}
 }
 
