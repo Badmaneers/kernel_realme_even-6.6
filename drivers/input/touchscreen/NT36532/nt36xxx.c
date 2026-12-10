@@ -2515,9 +2515,15 @@ static void nvt_restore_cmd_func(struct work_struct *work){
 int tp_compare_ic(void)
 {
 	NVT_LOG("tp_compare_ic in!!\n");
-	BOOT_UPDATE_FIRMWARE_NAME = "tp/2167A/FW_NF_NT36525B_HLTB8.bin";
-	MP_UPDATE_FIRMWARE_NAME = "tp/2167A/FW_NF_NT36525B_HLTB8.bin";
-	NVT_LOG("match nt36525b_hlt_even_boe\n");
+	if (ts->mmap == &NT36675_memory_map) {
+		BOOT_UPDATE_FIRMWARE_NAME = "tp/226AD/FW_NF_NT36672C_TIANMA.bin";
+		MP_UPDATE_FIRMWARE_NAME = "tp/226AD/FW_NF_NT36672C_TIANMA.bin";
+		NVT_LOG("match nt36672c_tianma\n");
+	} else {
+		BOOT_UPDATE_FIRMWARE_NAME = "tp/2167A/FW_NF_NT36525B_HLTB8.bin";
+		MP_UPDATE_FIRMWARE_NAME = "tp/2167A/FW_NF_NT36525B_HLTB8.bin";
+		NVT_LOG("match nt36525b_hlt_even_boe\n");
+	}
 	return 0;
 }
 
