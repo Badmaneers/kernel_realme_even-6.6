@@ -387,14 +387,20 @@ check_current:
 	if (info->low_limit > high_limit)
 		return -ENOMEM;
 
-	while (true) {
-		if (mas_empty_area_rev(&mas, info->low_limit, info->high_limit - 1, info->length))
+	gap_end = info->high_limit;
+	while (gap_end >= info->low_limit + info->length) {
+		if (mas_empty_area_rev(&mas, info->low_limit, gap_end - 1, info->length))
 			return -ENOMEM;
 		gap_end = mas.last + 1;
 		gap_start = mas.index;
 
 		if (align_and_check(&gap_end, gap_start, info, is_shader_code, is_same_4gb_page))
 			return gap_end;
+
+		if (gap_start <= info->low_limit)
+			return -ENOMEM;
+		gap_end = gap_start;
+		mas_reset(&mas);
 	}
 #endif
 	return -ENOMEM;
