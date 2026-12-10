@@ -44,6 +44,8 @@
 #include "../voocphy/oplus_voocphy.h"
 #include <linux/rtc.h>
 #include <linux/iio/consumer.h>
+#include <linux/iio/iio.h>
+#include <dt-bindings/iio/mt635x-auxadc.h>
 #ifdef CONFIG_OPLUS_PD_EXT_SUPPORT
 #include "../pd_ext/inc/tcpci.h"
 #include "../pd_ext/inc/tcpm.h"
@@ -146,6 +148,11 @@ struct chip_sgm41512 {
 enum power_supply_type charger_type_sgm = POWER_SUPPLY_TYPE_UNKNOWN;
 
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0))
+static int vcdt_match_iio(struct device *dev, void *data)
+{
+	return dev_name(dev) && strncmp(dev_name(dev), "iio:device", 10) == 0;
+}
+
 static int battery_get_vbus(void)
 {
 	int ret = 0;
@@ -157,17 +164,28 @@ static int battery_get_vbus(void)
 		if (ret < 0)
 			pr_err("[%s]read fail,ret=%d\n", __func__, ret);
 	} else {
-		struct power_supply *chrdet_psy = power_supply_get_by_name("mtk_charger_type");
-		union power_supply_propval prop = {0};
+		struct device *pdev = bus_find_device_by_name(&platform_bus_type, NULL, "mt635x-auxadc");
 
-		if (!IS_ERR_OR_NULL(chrdet_psy)) {
-			ret = power_supply_get_property(chrdet_psy,
-				POWER_SUPPLY_PROP_VOLTAGE_NOW, &prop);
-			if (ret == 0)
-				val = prop.intval;
-			power_supply_put(chrdet_psy);
-		} else {
-			ret = -ENODEV;
+		if (pdev) {
+			struct device *iio_dev_d = device_find_child(pdev, NULL, vcdt_match_iio);
+
+			if (iio_dev_d) {
+				struct iio_dev *indio_dev = dev_to_iio_dev(iio_dev_d);
+				int i, val2 = 0;
+
+				for (i = 0; i < indio_dev->num_channels; i++) {
+					if (indio_dev->channels[i].channel == AUXADC_VCDT) {
+						ret = indio_dev->info->read_raw(indio_dev,
+							&indio_dev->channels[i], &val, &val2,
+							IIO_CHAN_INFO_PROCESSED);
+						if (ret >= 0)
+							val = val * 10;
+						break;
+					}
+				}
+				put_device(iio_dev_d);
+			}
+			put_device(pdev);
 		}
 	}
 
