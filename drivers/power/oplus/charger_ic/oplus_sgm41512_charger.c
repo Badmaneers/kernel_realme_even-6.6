@@ -1040,8 +1040,17 @@ int sgm41512_otg_disable(void)
 	return rc;
 }
 
+int oplus_sgm41512_get_pd_type(void);
+
 int oplus_sgm41512_get_charger_type(void)
 {
+	struct chip_sgm41512 *chip = charger_ic;
+
+	if (chip && chip->tcpc &&
+	    oplus_sgm41512_get_pd_type() != PD_INACTIVE &&
+	    !tcpm_is_comm_capable(chip->tcpc))
+		return POWER_SUPPLY_TYPE_USB_DCP;
+
 	return charger_type_sgm;
 }
 
@@ -1059,8 +1068,6 @@ bool oplus_sgm41512_need_to_check_ibatt(void)
 {
 	return false;
 }
-
-int oplus_sgm41512_get_pd_type(void);
 
 int oplus_sgm41512_chg_get_charger_subtype(void)
 {
