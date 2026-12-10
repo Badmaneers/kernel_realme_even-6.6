@@ -19,6 +19,7 @@
 #include <linux/slab.h>
 #include <linux/i2c.h>
 #include <linux/of_gpio.h>
+#include <linux/of_irq.h>
 #include <linux/gpio.h>
 #include <linux/delay.h>
 #include <linux/interrupt.h>
@@ -558,27 +559,32 @@ static int rt1711_init_alert(struct tcpc_device *tcpc)
 	dev_info(chip->dev, "%s name = %s, gpio = %d\n",
 			    __func__, chip->tcpc_desc->name, chip->irq_gpio);
 
-	ret = devm_gpio_request(chip->dev, chip->irq_gpio, name);
+	if (chip->irq_gpio >= 0) {
+		ret = devm_gpio_request(chip->dev, chip->irq_gpio, name);
 
-	if (ret < 0) {
-		dev_notice(chip->dev, "%s request GPIO fail(%d)\n",
-				      __func__, ret);
-		return ret;
+		if (ret < 0) {
+			dev_notice(chip->dev, "%s request GPIO fail(%d)\n",
+					      __func__, ret);
+			return ret;
+		}
+
+		ret = gpio_direction_input(chip->irq_gpio);
+		if (ret < 0) {
+			dev_notice(chip->dev, "%s set GPIO fail(%d)\n", __func__, ret);
+			return ret;
+		}
+
+		ret = gpio_to_irq(chip->irq_gpio);
+		if (ret < 0) {
+			dev_notice(chip->dev, "%s gpio to irq fail(%d)",
+					      __func__, ret);
+			return ret;
+		}
+		chip->irq = ret;
+	} else if (chip->irq <= 0) {
+		dev_notice(chip->dev, "%s invalid irq(%d)\n", __func__, chip->irq);
+		return -EINVAL;
 	}
-
-	ret = gpio_direction_input(chip->irq_gpio);
-	if (ret < 0) {
-		dev_notice(chip->dev, "%s set GPIO fail(%d)\n", __func__, ret);
-		return ret;
-	}
-
-	ret = gpio_to_irq(chip->irq_gpio);
-	if (ret < 0) {
-		dev_notice(chip->dev, "%s gpio to irq fail(%d)",
-				      __func__, ret);
-		return ret;
- 	}
-	chip->irq = ret;
 
 	dev_info(chip->dev, "%s IRQ number = %d\n", __func__, chip->irq);
 
@@ -1408,17 +1414,26 @@ static int rt_parse_dt(struct rt1711_chip *chip, struct device *dev)
 
 #if (!defined(CONFIG_MTK_GPIO) || defined(CONFIG_MTK_GPIOLIB_STAND))
 	ret = of_get_named_gpio(np, "rt1711pd,intr_gpio", 0);
-	if (ret < 0) {
-		pr_err("%s no intr_gpio info\n", __func__);
-		return ret;
-	}
-	chip->irq_gpio = ret;
+	if (ret >= 0)
+		chip->irq_gpio = ret;
 #else
 	ret = of_property_read_u32(np,
 		"rt1711pd,intr_gpio_num", &chip->irq_gpio);
-	if (ret < 0)
-		pr_err("%s no intr_gpio info\n", __func__);
 #endif
+	if (ret < 0) {
+		struct device_node *eint_np = of_find_node_by_name(NULL, "tcpc_pd_eint");
+
+		if (eint_np) {
+			chip->irq = irq_of_parse_and_map(eint_np, 0);
+			of_node_put(eint_np);
+			if (chip->irq > 0) {
+				chip->irq_gpio = -1;
+				ret = 0;
+			}
+		}
+		if (ret < 0)
+			pr_err("%s no intr_gpio info\n", __func__);
+	}
 #ifdef OPLUS_FEATURE_CHG_BASIC
 	chip->disable_irq_reset = of_property_read_bool(np, "rt,disable_irq_reset");
 #endif
@@ -1477,7 +1492,7 @@ static int rt1711_tcpcdev_init(struct rt1711_chip *chip, struct device *dev)
 	struct tcpc_desc *desc;
 	struct device_node *np = dev->of_node;
 	u32 val, len;
-	const char *name = "default";
+	const char *name = "type_c_port0";
 
 	dev_info(dev, "%s\n", __func__);
 
@@ -1991,6 +2006,7 @@ static const struct of_device_id rt_match_table[] = {
 	{.compatible = "richtek,rt1716",},
 	{.compatible = "southchip,sc2150a",},
 	{.compatible = "sc,sc6607",},
+	{.compatible = "mediatek,usb_type_c",},
 	{},
 };
 
