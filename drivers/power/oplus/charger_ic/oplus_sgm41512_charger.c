@@ -138,6 +138,7 @@ struct chip_sgm41512 {
 	int	charger_enable_gpio;
 	struct	notifier_block pd_nb;
 	struct	tcpc_device *tcpc;
+	int	pd_type;
 	struct	power_supply *psy;
 	struct	power_supply_desc psy_desc;
 };
@@ -1059,8 +1060,12 @@ bool oplus_sgm41512_need_to_check_ibatt(void)
 	return false;
 }
 
+int oplus_sgm41512_get_pd_type(void);
+
 int oplus_sgm41512_chg_get_charger_subtype(void)
 {
+	if (oplus_sgm41512_get_pd_type() != PD_INACTIVE)
+		return CHARGER_SUBTYPE_PD;
 	return CHARGER_SUBTYPE_DEFAULT;
 }
 
@@ -1238,7 +1243,7 @@ static int sgm41512_reset_charger(void)
 	if (rc < 0) {
 		pr_err("Couldn't reset REG05 rc = %d\n", rc);
 	}
-	rc = sgm41512_config_interface(chip, REG06_SGM41512_ADDRESS, 0x56, 0xFF);
+	rc = sgm41512_config_interface(chip, REG06_SGM41512_ADDRESS, 0x96, 0xFF);
 	if (rc < 0) {
 		pr_err("Couldn't reset REG06 rc = %d\n", rc);
 	}
@@ -1528,12 +1533,64 @@ static int sgm41512_enable_shipmode(bool en)
 
 int oplus_sgm41512_get_pd_type(void)
 {
-	return 0;
+	struct chip_sgm41512 *chip = charger_ic;
+
+	if (!chip)
+		return PD_INACTIVE;
+
+	return chip->pd_type;
 }
 
 int oplus_sgm41512_pd_setup(void)
 {
-	return -EINVAL;
+	struct chip_sgm41512 *chip = charger_ic;
+	struct tcpm_remote_power_cap cap;
+	int req_mv = 5000;
+	int req_ma = 2000;
+	int vbus_mv;
+	int i, ret;
+
+	if (!chip || !chip->tcpc || chip->pd_type == PD_INACTIVE)
+		return -EINVAL;
+
+	vbus_mv = battery_get_vbus();
+	if (vbus_mv > 7500) {
+		ret = tcpm_dpm_pd_request(chip->tcpc, 5000, 2000, NULL);
+		pr_err("%s: step down to 5V ret=%d\n", __func__, ret);
+		return ret;
+	}
+
+	memset(&cap, 0, sizeof(cap));
+	ret = tcpm_get_remote_power_cap(chip->tcpc, &cap);
+	if (ret < 0 || cap.nr == 0) {
+		pr_err("%s: get remote power cap failed (%d)\n", __func__, ret);
+		return -EINVAL;
+	}
+
+	for (i = 0; i < cap.nr; i++) {
+		if (cap.type[i] == TCPM_POWER_CAP_VAL_TYPE_FIXED &&
+		    cap.min_mv[i] <= 9000 && 9000 <= cap.max_mv[i]) {
+			req_mv = 9000;
+			req_ma = min(cap.ma[i], 2000);
+			break;
+		}
+	}
+	if (req_mv == 5000) {
+		for (i = 0; i < cap.nr; i++) {
+			if (cap.min_mv[i] <= 9000 && 9000 <= cap.max_mv[i]) {
+				req_mv = 9000;
+				req_ma = min(cap.ma[i], 2000);
+				break;
+			}
+		}
+	}
+
+	if (req_mv > 5000)
+		sgm41512_config_interface(chip, REG06_SGM41512_ADDRESS, 0x96, 0xFF);
+
+	ret = tcpm_dpm_pd_request(chip->tcpc, req_mv, req_ma, NULL);
+	pr_err("%s: request %dmV %dmA ret=%d\n", __func__, req_mv, req_ma, ret);
+	return ret;
 }
 
 int oplus_sgm41512_set_qc_config(void)
@@ -2459,6 +2516,7 @@ static int pd_tcp_notifier_call(struct notifier_block *nb,
 				power_supply_changed(chip->psy);
 		} else if (noti->typec_state.old_state == TYPEC_ATTACHED_SNK
 			&& noti->typec_state.new_state == TYPEC_UNATTACHED) {
+			chip->pd_type = PD_INACTIVE;
 			oplus_sgm41512_set_hz_mode(false);
 			pr_err("USB Plug out\n");
 			if (oplus_vooc_get_fast_chg_type() == CHARGER_SUBTYPE_FASTCHG_VOOC && oplus_chg_get_wait_for_ffc_flag() != true) {
@@ -2471,6 +2529,22 @@ static int pd_tcp_notifier_call(struct notifier_block *nb,
 				oplus_chg_wake_update_work();
 				pr_err("usb real remove vooc fastchg clear flag!\n");
 			}
+		}
+		break;
+	case TCP_NOTIFY_PD_STATE:
+		switch (noti->pd_state.connected) {
+		case PD_CONNECT_PE_READY_SNK:
+		case PD_CONNECT_PE_READY_SNK_PD30:
+		case PD_CONNECT_PE_READY_SNK_APDO:
+			chip->pd_type = PD_ACTIVE;
+			break;
+		case PD_CONNECT_NONE:
+		case PD_CONNECT_TYPEC_ONLY_SNK:
+		case PD_CONNECT_HARD_RESET:
+			chip->pd_type = PD_INACTIVE;
+			break;
+		default:
+			break;
 		}
 		break;
 	default:
