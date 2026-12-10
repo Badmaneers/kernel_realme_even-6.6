@@ -2041,14 +2041,14 @@ static int sgm41512_inform_psy_changed(bool vbus_gd)
 	propval.intval = vbus_gd;
 	ret = power_supply_set_property(psy, POWER_SUPPLY_PROP_ONLINE,
 					&propval);
-	if (ret < 0)
+	if (ret < 0 && ret != -ENODEV)
 		dev_notice(chip->dev, "%s psy online fail(%d)\n",
 				      __func__, ret);
 
 	propval.intval = chip->chg_type;
 	ret = power_supply_set_property(psy,
 			POWER_SUPPLY_PROP_CHARGE_TYPE, &propval);
-	if (ret < 0)
+	if (ret < 0 && ret != -ENODEV)
 		dev_notice(chip->dev, "%s psy type fail(%d)\n", __func__, ret);
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0))
 	if ((int)chip->chg_type != (int)POWER_SUPPLY_TYPE_UNKNOWN) {
@@ -2218,13 +2218,13 @@ static int inform_power_supply_online(bool pwr_gd) {
 	ret = power_supply_set_property(psy, POWER_SUPPLY_PROP_ONLINE,
 					&propval);
 	power_supply_put(psy);
-	if (ret < 0) {
+	if (ret < 0 && ret != -ENODEV) {
 		dev_notice(chip->dev, "%s psy online fail(%d)\n",
 				      __func__, ret);
 		return -EINVAL;
 	}
 
-	return ret;
+	return (ret == -ENODEV) ? 0 : ret;
 }
 
 extern int charger_ic_flag;

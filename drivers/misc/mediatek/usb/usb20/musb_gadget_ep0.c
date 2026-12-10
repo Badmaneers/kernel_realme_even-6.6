@@ -141,7 +141,7 @@ static bool is_usb_pd(void)
 	struct pd_port *pd_port;
 	tcpc_dev = tcpc_dev_get_by_name("type_c_port0");
 	if (!tcpc_dev) {
-		pr_err("%s: get tcpc_dev failed\n", __func__);
+		pr_debug("%s: get tcpc_dev failed\n", __func__);
 		return false;
 	}
 	pd_port = &tcpc_dev->pd_port;
