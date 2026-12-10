@@ -2635,12 +2635,40 @@ static long mtk_vcu_free(
 	return ret;
 }
 
+static bool mtk_vcu_sync_vb_cache(struct device *dev, struct vb2_buffer *vb,
+	dma_addr_t iova, size_t len, int op)
+{
+	unsigned int plane;
+	dma_addr_t *dma_addr;
+
+	if (!vb || !vb->vb2_queue || !vb->vb2_queue->mem_ops ||
+		!vb->vb2_queue->mem_ops->cookie)
+		return false;
+
+	for (plane = 0; plane < vb->num_planes; plane++) {
+		if (!vb->planes[plane].mem_priv || !vb->planes[plane].dbuf)
+			continue;
+		dma_addr = vb->vb2_queue->mem_ops->cookie(vb,
+			vb->planes[plane].mem_priv);
+		if (!dma_addr)
+			continue;
+		if (iova >= *dma_addr &&
+			(iova + len) <= (*dma_addr + vb->planes[plane].length)) {
+			vcu_io_buffer_cache_sync(dev,
+				vb->planes[plane].dbuf, op);
+			return true;
+		}
+	}
+	return false;
+}
+
 static long mtk_vcu_cache_sync(
 	unsigned int cmd,
 	struct mtk_vcu_queue *vcu_queue,
 	unsigned long arg)
 {
 	long ret = -1;
+	int op;
 	unsigned char *user_data_addr = NULL;
 	struct mtk_vcu *vcu_dev;
 	struct device *dev;
@@ -2659,13 +2687,35 @@ static long mtk_vcu_cache_sync(
 	dev = vcu_dev->dev;
 	if (vcu_ptr->iommu_padding)
 		mem_buff_data.iova |= 0x100000000UL;
+	op = (cmd == VCU_CACHE_FLUSH_BUFF) ? DMA_TO_DEVICE : DMA_FROM_DEVICE;
 	ret = vcu_buffer_cache_sync(dev, vcu_queue,
 		(dma_addr_t)mem_buff_data.iova,
 		(size_t)mem_buff_data.len,
-		(cmd == VCU_CACHE_FLUSH_BUFF) ?
-			DMA_TO_DEVICE : DMA_FROM_DEVICE);
-	if (ret < 0)
-		return -EINVAL;
+		op);
+	if (ret < 0) {
+		int type = -1;
+
+		if (strcmp(current->comm, "vdec_srv") == 0)
+			type = VCU_VDEC;
+		else if (strcmp(current->comm, "venc_srv") == 0)
+			type = VCU_VENC;
+
+		if (type >= 0 &&
+			(mtk_vcu_sync_vb_cache(dev, vcu_dev->curr_src_vb[type],
+				(dma_addr_t)mem_buff_data.iova,
+				(size_t)mem_buff_data.len, op) ||
+			 mtk_vcu_sync_vb_cache(dev, vcu_dev->curr_dst_vb[type],
+				(dma_addr_t)mem_buff_data.iova,
+				(size_t)mem_buff_data.len, op))) {
+			ret = 0;
+		} else {
+			pr_info("Cache %s buffer fail, iova = %lx, size = %d\n",
+				(op == DMA_TO_DEVICE) ? "flush" : "invalidate",
+				(unsigned long)mem_buff_data.iova,
+				(unsigned int)mem_buff_data.len);
+			return -EINVAL;
+		}
+	}
 
 	dev_dbg(dev, "[VCU] Cache flush buffer pa = %llx, size = %d\n",
 		mem_buff_data.iova, (unsigned int)mem_buff_data.len);

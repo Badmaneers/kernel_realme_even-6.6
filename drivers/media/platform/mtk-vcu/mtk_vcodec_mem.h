@@ -198,6 +198,9 @@ void mtk_vcu_buffer_ref_dec(struct mtk_vcu_queue *vcu_queue,
  **/
 int vcu_buffer_flush_all(struct device *dev, struct mtk_vcu_queue *vcu_queue);
 
+void vcu_io_buffer_cache_sync(struct device *dev,
+	struct dma_buf *dbuf, int op);
+
 /**
  * vcu_buffer_cache_sync - VCU buffer cache sync by dma_addr for device
  *
