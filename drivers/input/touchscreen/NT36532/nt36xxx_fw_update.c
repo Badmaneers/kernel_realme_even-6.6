@@ -26,7 +26,9 @@
 
 static ktime_t start, end;
 const struct firmware *fw_entry = NULL;
+static const struct firmware *raw_fw_entry = NULL;
 static struct firmware builtin_fw_entry;
+static struct firmware fwup_fw_entry;
 static bool fw_is_builtin = false;
 static size_t fw_need_write_size = 0;
 static uint8_t *fwbuf = NULL;
@@ -315,7 +317,10 @@ return:
 *******************************************************/
 static void update_firmware_release(void)
 {
-	if (fw_entry && !fw_is_builtin) {
+	if (raw_fw_entry) {
+		release_firmware(raw_fw_entry);
+		raw_fw_entry = NULL;
+	} else if (fw_entry && !fw_is_builtin) {
 		release_firmware(fw_entry);
 	}
 
@@ -352,6 +357,24 @@ static int32_t update_firmware_request(char *filename)
 			fw_entry = &builtin_fw_entry;
 			fw_is_builtin = true;
 			ret = 0;
+		} else if (fw_entry->size > 0x50 &&
+			   memcmp(fw_entry->data, "FwUp", 4) == 0) {
+			/* Strip Oplus 0x50-byte "FwUp" container header if present */
+			u32 payload_len = le32_to_cpup((const __le32 *)(fw_entry->data + 0x0C));
+
+			if (payload_len > 0 && payload_len <= fw_entry->size - 0x50) {
+				raw_fw_entry = fw_entry;
+				fwup_fw_entry.data = fw_entry->data + 0x50;
+				fwup_fw_entry.size = payload_len;
+				fw_entry = &fwup_fw_entry;
+				NVT_LOG("stripped FwUp header, payload size = %zu\n",
+					fw_entry->size);
+			} else {
+				NVT_ERR("invalid FwUp payload len %u (file size %zu)\n",
+					payload_len, fw_entry->size);
+				ret = -EINVAL;
+				goto invalid;
+			}
 		}
 
 		// check FW need to write size
