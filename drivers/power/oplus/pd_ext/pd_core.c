@@ -454,6 +454,19 @@ static int pd_parse_pdata(struct pd_port *pd_port)
 
 		pd_parse_pdata_src_cap_ext(pd_port, np);
 		pd_parse_pdata_mfrs(pd_port, np);
+	} else {
+		pr_info("%s no pd-data, using defaults\n", __func__);
+		pd_port->local_src_cap_default.nr = 1;
+		pd_port->local_src_cap_default.pdos[0] = 0x00019096; /* 5V, 1500mA */
+		pd_port->local_snk_cap.nr = 1;
+		pd_port->local_snk_cap.pdos[0] = 0x000190c8; /* 5V, 2000mA */
+#ifdef CONFIG_USB_PD_REV30_PPS_SINK
+		pd_port->local_snk_cap_nr_pd20 = 1;
+		pd_port->local_snk_cap_nr_pd30 = 1;
+#endif	/* CONFIG_USB_PD_REV30_PPS_SINK */
+		pd_port->dpm_charging_policy = DPM_CHARGING_POLICY_MAX_POWER_LVIC;
+		pd_port->dpm_charging_policy_default =
+			DPM_CHARGING_POLICY_MAX_POWER_LVIC;
 	}
 
 	return 0;
@@ -499,24 +512,32 @@ static void pd_core_power_flags_init(struct pd_port *pd_port)
 
 	np = of_find_node_by_name(pd_port->tcpc->dev.of_node, "dpm_caps");
 
-	for (i = 0; i < ARRAY_SIZE(supported_dpm_caps); i++) {
-		if (of_property_read_bool(np,
-			supported_dpm_caps[i].prop_name))
-			pd_port->dpm_caps |=
-				supported_dpm_caps[i].val;
-			pr_info("dpm_caps: %s\n",
-				supported_dpm_caps[i].prop_name);
+	if (np) {
+		for (i = 0; i < ARRAY_SIZE(supported_dpm_caps); i++) {
+			if (of_property_read_bool(np,
+				supported_dpm_caps[i].prop_name)) {
+				pd_port->dpm_caps |=
+					supported_dpm_caps[i].val;
+				pr_info("dpm_caps: %s\n",
+					supported_dpm_caps[i].prop_name);
+			}
+		}
+
+		if (of_property_read_u32(np, "pr_check", &val) == 0)
+			pd_port->dpm_caps |= DPM_CAP_PR_CHECK_PROP(val);
+		else
+			pr_err("%s get pr_check data fail\n", __func__);
+
+		if (of_property_read_u32(np, "dr_check", &val) == 0)
+			pd_port->dpm_caps |= DPM_CAP_DR_CHECK_PROP(val);
+		else
+			pr_err("%s get dr_check data fail\n", __func__);
+	} else {
+		pd_port->dpm_caps = DPM_CAP_LOCAL_DR_POWER |
+			DPM_CAP_LOCAL_DR_DATA |
+			DPM_CAP_LOCAL_USB_COMM |
+			DPM_CAP_LOCAL_NO_SUSPEND;
 	}
-
-	if (of_property_read_u32(np, "pr_check", &val) == 0)
-		pd_port->dpm_caps |= DPM_CAP_PR_CHECK_PROP(val);
-	else
-		pr_err("%s get pr_check data fail\n", __func__);
-
-	if (of_property_read_u32(np, "dr_check", &val) == 0)
-		pd_port->dpm_caps |= DPM_CAP_DR_CHECK_PROP(val);
-	else
-		pr_err("%s get dr_check data fail\n", __func__);
 
 	pr_info("dpm_caps = 0x%08x\n", pd_port->dpm_caps);
 
