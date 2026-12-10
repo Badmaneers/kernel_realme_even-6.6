@@ -17,6 +17,9 @@
 #include <linux/workqueue.h>
 
 #define VIB_DEVICE "regulator_vibrator"
+#define VMAX_MIN 1
+#define VMAX_MAX 9
+#define VMAX_DEFAULT 7
 
 #undef pr_fmt
 #define pr_fmt(fmt) KBUILD_MODNAME " %s(%d) :" fmt, __func__, __LINE__
@@ -33,6 +36,7 @@ struct reg_vibr {
 	atomic_t reg_status;
 	atomic_t vibr_state;
 	atomic_t vibr_shutdown;
+	unsigned int vmax;
 	struct workqueue_struct *vibr_queue;
 	struct work_struct vibr_work;
 	struct led_classdev vibr_cdev;
@@ -83,17 +87,77 @@ static int mt_vibra_init_config(struct device *dev,
 
 static int vibr_power_set(struct reg_vibr *vibr)
 {
+	unsigned int min_uV = vibr->vibr_conf.min_volt;
+	unsigned int max_uV = vibr->vibr_conf.max_volt;
+	unsigned int target_uV;
 	int ret;
 
-	pr_info("set voltage = %u-%u\n",
-		vibr->vibr_conf.min_volt, vibr->vibr_conf.max_volt);
-	ret = regulator_set_voltage(vibr->vibr_conf.reg,
-		vibr->vibr_conf.min_volt, vibr->vibr_conf.max_volt);
+	target_uV = min_uV + ((max_uV - min_uV) * (vibr->vmax - VMAX_MIN)) /
+				(VMAX_MAX - VMAX_MIN);
+
+	ret = regulator_set_voltage(vibr->vibr_conf.reg, target_uV, max_uV);
+	if (ret < 0) {
+		int count = regulator_count_voltages(vibr->vibr_conf.reg);
+		int best_uV = -1;
+		int i;
+
+		for (i = 0; i < count; i++) {
+			int v = regulator_list_voltage(vibr->vibr_conf.reg, i);
+
+			if (v >= (int)min_uV && v <= (int)max_uV && v > best_uV)
+				best_uV = v;
+		}
+		if (best_uV > 0)
+			ret = regulator_set_voltage(vibr->vibr_conf.reg,
+						    best_uV, max_uV);
+	}
 	if (ret < 0)
 		pr_notice("set voltage fail, ret = %d\n", ret);
 
 	return ret;
 }
+
+static ssize_t vmax_show(struct device *dev, struct device_attribute *attr,
+			 char *buf)
+{
+	struct led_classdev *led_cdev = dev_get_drvdata(dev);
+	struct reg_vibr *vibr = container_of(led_cdev, struct reg_vibr, vibr_cdev);
+
+	return sysfs_emit(buf, "%u\n", vibr->vmax);
+}
+
+static ssize_t vmax_store(struct device *dev, struct device_attribute *attr,
+			  const char *buf, size_t count)
+{
+	struct led_classdev *led_cdev = dev_get_drvdata(dev);
+	struct reg_vibr *vibr = container_of(led_cdev, struct reg_vibr, vibr_cdev);
+	unsigned int val;
+	int ret;
+
+	ret = kstrtouint(buf, 10, &val);
+	if (ret)
+		return ret;
+
+	if (val < VMAX_MIN)
+		val = VMAX_MIN;
+	else if (val > VMAX_MAX)
+		val = VMAX_MAX;
+
+	vibr->vmax = val;
+	ret = vibr_power_set(vibr);
+	if (ret < 0)
+		return ret;
+
+	return count;
+}
+
+static DEVICE_ATTR_RW(vmax);
+
+static struct attribute *vibr_attrs[] = {
+	&dev_attr_vmax.attr,
+	NULL,
+};
+ATTRIBUTE_GROUPS(vibr);
 
 static void vibr_enable(struct reg_vibr *vibr)
 {
@@ -196,6 +260,7 @@ static int vib_probe(struct platform_device *pdev)
 	INIT_WORK(&m_vibr->vibr_work, update_vibrator);
 	atomic_set(&m_vibr->vibr_shutdown, 0);
 	atomic_set(&m_vibr->reg_status, 0);
+	m_vibr->vmax = VMAX_DEFAULT;
 
 	ret = of_property_read_string(pdev->dev.of_node, "label",
 		&(m_vibr->vibr_cdev.name));
@@ -206,6 +271,7 @@ static int vib_probe(struct platform_device *pdev)
 
 	m_vibr->vibr_cdev.brightness_set_blocking = regulator_vibrator_set;
 	m_vibr->vibr_cdev.default_trigger = "transient";
+	m_vibr->vibr_cdev.groups = vibr_groups;
 
 	ret = devm_led_classdev_register(&pdev->dev, &m_vibr->vibr_cdev);
 	if (ret < 0) {
