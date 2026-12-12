@@ -247,7 +247,8 @@ static int ili_spi_pll_clk_wakeup(void)
 	index = 3;
 	wlen += index;
 
-	ipio_memcpy(&wdata[index], wakeup, wlen, wlen);
+	/* Only wakeup[] holds payload; wlen already includes the 3-byte header. */
+	ipio_memcpy(&wdata[index], wakeup, sizeof(wakeup), sizeof(wdata) - index);
 
 	ILI_INFO("Write dummy to wake up spi pll clk\n");
 	if (ilits->spi_write_then_read(ilits->spi, wdata, wlen, NULL, 0) < 0) {
