@@ -3994,15 +3994,14 @@ static int bq2589x_charger_probe(struct i2c_client *client,
 		bq->tcpc = tcpc_dev_get_by_name("type_c_port0");
 		if (!bq->tcpc) {
 			chr_err("%s get tcpc device type_c_port0 fail\n", __func__);
+		} else {
+			bq->pd_nb.notifier_call = pd_tcp_notifier_call;
+			ret = register_tcp_dev_notifier(bq->tcpc, &bq->pd_nb,
+						TCP_NOTIFY_TYPE_ALL);
+			if (ret < 0) {
+				pr_notice("register tcpc notifer fail\n");
+			}
 		}
-	}
-	bq->pd_nb.notifier_call = pd_tcp_notifier_call;
-	ret = register_tcp_dev_notifier(bq->tcpc, &bq->pd_nb,
-				TCP_NOTIFY_TYPE_ALL);
-	if (ret < 0) {
-		pr_notice("register tcpc notifer fail\n");
-		ret = -EINVAL;
-		goto err_register_tcp_notifier;
 	}
 
 	set_charger_ic(BQ2589X);
@@ -4021,7 +4020,6 @@ err_init:
 err_parse_dt:
 err_nodev:
 err_register_psy:
-err_register_tcp_notifier:
 	mutex_destroy(&bq->i2c_rw_lock);
 	mutex_destroy(&bq->chgdet_en_lock);
 	devm_kfree(bq->dev, bq);

@@ -210,7 +210,7 @@ struct rt9471_chip {
 	u8 dev_rev;
 	u8 chip_rev;
 	struct rt9471_desc *desc;
-	u32 intr_gpio;
+	int intr_gpio;
 	u32 ceb_gpio;
 	int irq;
 	u8 irq_mask[RT9471_IRQIDX_MAX];
@@ -1586,22 +1586,30 @@ static int rt9471_register_irq(struct rt9471_chip *chip)
 
 	dev_info(chip->dev, "%s\n", __func__);
 
-	len = strlen(chip->desc->chg_name);
-	name = devm_kzalloc(chip->dev, len + 10, GFP_KERNEL);
-	if (!name)
-		return -ENOMEM;
-	snprintf(name,  len + 10, "%s-irq-gpio", chip->desc->chg_name);
-	ret = devm_gpio_request_one(chip->dev, chip->intr_gpio, GPIOF_IN, name);
-	if (ret < 0) {
-		dev_notice(chip->dev, "%s gpio request fail(%d)\n",
-				      __func__, ret);
-		return ret;
-	}
-	chip->irq = gpio_to_irq(chip->intr_gpio);
-	if (chip->irq < 0) {
-		dev_notice(chip->dev, "%s gpio2irq fail(%d)\n", __func__,
-				      chip->irq);
-		return chip->irq;
+	if (gpio_is_valid(chip->intr_gpio)) {
+		len = strlen(chip->desc->chg_name);
+		name = devm_kzalloc(chip->dev, len + 10, GFP_KERNEL);
+		if (!name)
+			return -ENOMEM;
+		snprintf(name, len + 10, "%s-irq-gpio", chip->desc->chg_name);
+		ret = devm_gpio_request_one(chip->dev, chip->intr_gpio,
+					    GPIOF_IN, name);
+		if (ret < 0) {
+			dev_notice(chip->dev, "%s gpio request fail(%d)\n",
+					      __func__, ret);
+			return ret;
+		}
+		chip->irq = gpio_to_irq(chip->intr_gpio);
+		if (chip->irq < 0) {
+			dev_notice(chip->dev, "%s gpio2irq fail(%d)\n", __func__,
+					      chip->irq);
+			return chip->irq;
+		}
+	} else if (chip->client->irq > 0) {
+		chip->irq = chip->client->irq;
+	} else {
+		dev_notice(chip->dev, "%s no valid irq\n", __func__);
+		return -EINVAL;
 	}
 	dev_info(chip->dev, "%s irq = %d\n", __func__, chip->irq);
 
@@ -1694,8 +1702,8 @@ static int rt9471_parse_dt(struct rt9471_chip *chip)
 	}
 	np = of_get_child_by_name(parent_np, "rt9471");
 	if (!np) {
-		dev_notice(chip->dev, "%s no rt9471 device node\n", __func__);
-		return -EINVAL;
+		dev_notice(chip->dev, "%s no rt9471 child node, using parent\n", __func__);
+		np = parent_np;
 	}
 
 	desc = devm_kzalloc(chip->dev, sizeof(*desc), GFP_KERNEL);
@@ -1717,7 +1725,7 @@ static int rt9471_parse_dt(struct rt9471_chip *chip)
 #if (!defined(CONFIG_MTK_GPIO) || defined(CONFIG_MTK_GPIOLIB_STAND))
 	ret = of_get_named_gpio(parent_np, "rt,intr_gpio", 0);
 	if (ret < 0)
-		return ret;
+		dev_notice(chip->dev, "%s no rt,intr_gpio(%d)\n", __func__, ret);
 	chip->intr_gpio = ret;
 	if (strcmp(desc->chg_name, "secondary_chg") == 0) {
 		ret = of_get_named_gpio(parent_np, "rt,ceb_gpio", 0);

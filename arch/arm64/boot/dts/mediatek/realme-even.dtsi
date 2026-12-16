@@ -250,6 +250,7 @@
 		compatible = "richtek,rt9471";
 		reg = <0x53>;
 		status = "okay";
+		rt,intr_gpio = <&pio 7 0x0>;
 		charger_name = "secondary_chg";
 		chg_alias_name = "rt9471_chg";
 		rm-dev-addr = /bits/ 8 <0x53>;
