@@ -965,27 +965,9 @@ void qmu_done_rx(struct musb *musb, u8 ep_num)
 	 */
 	if (gpd == gpd_current) {
 
-		QMU_ERR(
-			"[RXD][ERROR] gpd(%p) == gpd_current(%p)\n"
-			"[RXD][ERROR]EP%d RQCSR=%x, RQSAR=%x, RQCPR=%x, RQLDPR=%x\n"
-			"[RXD][ERROR]QCR0=%x, QCR2=%x, QCR3=%x, QGCSR=%x\n"
-			"[RXD][ERROR]HWO=%d, Next_GPD=%p ,DataBufLen=%d, DataBuf=%p, RecvLen=%d, Endpoint=%d\n",
-			gpd, gpd_current,
-			ep_num,
-			MGC_ReadQMU32(base, MGC_O_QMU_RQCSR(ep_num)),
-			MGC_ReadQMU32(base, MGC_O_QMU_RQSAR(ep_num)),
-			MGC_ReadQMU32(base, MGC_O_QMU_RQCPR(ep_num)),
-			MGC_ReadQMU32(base, MGC_O_QMU_RQLDPR(ep_num)),
-			MGC_ReadQMU32(base, MGC_O_QMU_QCR0),
-			MGC_ReadQMU32(base, MGC_O_QMU_QCR2),
-			MGC_ReadQMU32(base, MGC_O_QMU_QCR3),
-			MGC_ReadQUCS32(base, MGC_O_QUCS_USBGCSR),
-				(u32) TGPD_GET_FLAG(gpd),
-				TGPD_GET_NEXT_RX(gpd),
-				(u32) TGPD_GET_DataBUF_LEN(gpd),
-				TGPD_GET_DATA_RX(gpd),
-				(u32) TGPD_GET_BUF_LEN(gpd),
-				(u32) TGPD_GET_EPaddr(gpd));
+		QMU_INFO(
+			"[RXD] gpd(%p) == gpd_current(%p) EP%d\n",
+			gpd, gpd_current, ep_num);
 		return;
 	}
 

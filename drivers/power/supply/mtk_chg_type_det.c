@@ -307,8 +307,13 @@ static int mtk_ctd_probe(struct platform_device *pdev)
 		mci->bc12_psy[i] = power_supply_get_by_name("primary_chg");
 
 		if (!mci->bc12_psy[i]) {
+#if IS_ENABLED(CONFIG_OPLUS_CHG)
+			dev_info(&pdev->dev, "oplus_chg handles BC1.2, skipping mtk_ctd\n");
+			return -ENODEV;
+#else
 			dev_notice(&pdev->dev, "Failed to get charger psy, charger psy is not ready\n");
 			return -EPROBE_DEFER;
+#endif
 		}
 		if (IS_ERR(mci->bc12_psy[i])) {
 			dev_notice(&pdev->dev, "Failed to get charger psy\n");
