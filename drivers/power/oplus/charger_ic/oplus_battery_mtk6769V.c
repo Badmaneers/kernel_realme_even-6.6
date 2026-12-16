@@ -6523,6 +6523,19 @@ int oplus_even_pd_get_type(void)
 }
 EXPORT_SYMBOL(oplus_even_pd_get_type);
 
+bool oplus_even_is_typec_dcp(void)
+{
+	if (!pinfo || !pinfo->tcpc)
+		return false;
+
+	if (pinfo->pd_type == MTK_PD_CONNECT_TYPEC_ONLY_SNK &&
+	    tcpm_inquire_typec_remote_rp_curr(pinfo->tcpc) >= 1500)
+		return true;
+
+	return false;
+}
+EXPORT_SYMBOL(oplus_even_is_typec_dcp);
+
 int oplus_even_pd_setup(void)
 {
 	int pdo_5v_ma = 0, pdo_9v_ma = 0;
@@ -6653,6 +6666,7 @@ static int pd_tcp_notifier_call(struct notifier_block *nb,
 			mutex_unlock(&pinfo->pd_lock);
 			/* type C is ready */
 			_wake_up_charger(pinfo);
+			oplus_chg_wake_update_work();
 			break;
 		}
 		break;

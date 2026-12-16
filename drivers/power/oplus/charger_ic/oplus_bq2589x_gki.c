@@ -347,6 +347,7 @@ extern void oplus_set_typec_cc_open(void);
 extern void oplus_set_typec_sinkonly(void);
 extern int oplus_even_pd_get_type(void);
 extern int oplus_even_pd_setup(void);
+extern bool oplus_even_is_typec_dcp(void);
 static bool bq2589x_is_dcp(struct bq2589x *bq);
 static bool bq2589x_is_hvdcp(struct bq2589x *bq);
 
@@ -2967,7 +2968,8 @@ int oplus_bq2589x_get_charger_type(void)
 	bq2589x_get_charger_type(g_bq, &type);
 	if ((g_bq->oplus_chg_type == POWER_SUPPLY_TYPE_USB ||
 	     g_bq->oplus_chg_type == POWER_SUPPLY_TYPE_UNKNOWN) &&
-	    oplus_even_pd_get_type() != PD_INACTIVE)
+	    (oplus_even_pd_get_type() != PD_INACTIVE ||
+	     oplus_even_is_typec_dcp()))
 		return POWER_SUPPLY_TYPE_USB_DCP;
 	chg_info(" %s pre_chg_type = %d,g_bq->oplus_chg_type = %d \n ", __func__, pre_chg_type, g_bq->oplus_chg_type);
 	return g_bq->oplus_chg_type;

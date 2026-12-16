@@ -1055,12 +1055,14 @@ int sgm41512_otg_disable(void)
 
 extern int oplus_even_pd_get_type(void);
 extern int oplus_even_pd_setup(void);
+extern bool oplus_even_is_typec_dcp(void);
 
 int oplus_sgm41512_get_charger_type(void)
 {
 	if ((charger_type_sgm == POWER_SUPPLY_TYPE_USB ||
 	     charger_type_sgm == POWER_SUPPLY_TYPE_UNKNOWN) &&
-	    oplus_even_pd_get_type() != PD_INACTIVE)
+	    (oplus_even_pd_get_type() != PD_INACTIVE ||
+	     oplus_even_is_typec_dcp()))
 		return POWER_SUPPLY_TYPE_USB_DCP;
 	return charger_type_sgm;
 }

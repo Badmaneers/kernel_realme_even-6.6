@@ -57,6 +57,7 @@ extern void Charger_Detect_Release(void);
 extern bool is_usb_rdy(void);
 extern int oplus_even_pd_get_type(void);
 extern int oplus_even_pd_setup(void);
+extern bool oplus_even_is_typec_dcp(void);
 struct rt9471_chip *rt9471 = NULL;
 extern signed int battery_meter_get_charger_voltage(void);
 int dump_more_reg = 0;
@@ -2822,7 +2823,8 @@ int oplus_rt9471_get_charger_type(void)
 {
 	if ((charger_type == POWER_SUPPLY_TYPE_USB ||
 	     charger_type == POWER_SUPPLY_TYPE_UNKNOWN) &&
-	    oplus_even_pd_get_type() != PD_INACTIVE)
+	    (oplus_even_pd_get_type() != PD_INACTIVE ||
+	     oplus_even_is_typec_dcp()))
 		return POWER_SUPPLY_TYPE_USB_DCP;
 	return charger_type;
 }
