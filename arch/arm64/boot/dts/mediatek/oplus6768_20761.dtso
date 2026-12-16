@@ -535,6 +535,20 @@
 	temp_t1_threshold = <0x00>;
 };
 
+&charger {
+	qcom,iterm_ma = <305>;
+	qcom,default_iterm_ma = <265>;
+	qcom,iterm_ma_2nd = <300>;
+	qcom,default_iterm_ma_2nd = <300>;
+	qcom,temp_normal_vfloat_mv_2nd = <4391>;
+	qcom,default_temp_normal_vfloat_mv_2nd = <4391>;
+	qcom,normal_vfloat_over_sw_limit_2nd = <4395>;
+	qcom,dual_charger_support = <1>;
+	qcom,slave_pct = <30>;
+	qcom,slave_chg_enable_ma = <1000>;
+	qcom,slave_chg_disable_ma = <300>;
+};
+
 &pio {
 
 	local_lbl_43: dischg_disable {
@@ -855,6 +869,10 @@
 		reg = <0x58>;
 		si,sia81xx-dev = <&local_lbl_63>;
 	};
+
+	charger@6b {
+		status = "disabled";
+	};
 };
 
 &auxadc {
@@ -969,43 +987,11 @@
 	};
 };
 
-&i2c5 {
-	#address-cells = <0x01>;
-	#size-cells = <0x00>;
-	clock-frequency = <0x33e140>;
-	mediatek,use-push-pull;
-
-	local_lbl_77: subpmic_pmu@34 {
-		compatible = "mediatek,subpmic_pmu";
-		reg = <0x34>;
-		status = "okay";
-	};
-
-	local_lbl_78: usb_type_c@4e {
-		compatible = "mediatek,usb_type_c";
-		reg = <0x4e>;
-		status = "okay";
-	};
-};
-
 &i2c6 {
 	#address-cells = <0x01>;
 	#size-cells = <0x00>;
 	clock-frequency = <0x61a80>;
 	mediatek,use-open-drain;
-};
-
-&i2c7 {
-	#address-cells = <0x01>;
-	#size-cells = <0x00>;
-	clock-frequency = <0x61a80>;
-	mediatek,use-open-drain;
-
-	local_lbl_79: slave_charger@4b {
-		compatible = "mediatek,slave_charger";
-		reg = <0x4b>;
-		status = "okay";
-	};
 };
 
 &i2c8 {
