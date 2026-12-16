@@ -12879,6 +12879,24 @@ static void oplus_chg_pd_stage2(struct oplus_chg_chip *chip)
 	}
 }
 
+static bool oplus_chg_promote_pd_to_dcp(struct oplus_chg_chip *chip)
+{
+	if (chip->charger_type == POWER_SUPPLY_TYPE_USB_DCP)
+		return true;
+
+	if (chip->chg_ops->oplus_chg_get_pd_type &&
+	    chip->chg_ops->oplus_chg_get_pd_type() > 0) {
+		chip->charger_type = POWER_SUPPLY_TYPE_USB_DCP;
+		chip->ac_online = true;
+		chip->usb_online = false;
+		chg_info("PD ready after BC1.2, promoting charger_type to DCP\n");
+		return true;
+	}
+
+	chip->pd_chging = false;
+	return false;
+}
+
 static void oplus_chg_pps_config(struct oplus_chg_chip *chip)
 {
 	if (chip->mmi_chg == 0) {
@@ -12918,10 +12936,8 @@ static void oplus_chg_pps_config(struct oplus_chg_chip *chip)
 		chip->pd_wait_svid = false;
 	}
 
-	if (chip->charger_type != POWER_SUPPLY_TYPE_USB_DCP) {
-		chip->pd_chging = false;
+	if (!oplus_chg_promote_pd_to_dcp(chip))
 		return;
-	}
 	if ((oplus_chg_get_voocphy_support() == AP_SINGLE_CP_VOOCPHY ||
 	     oplus_chg_get_voocphy_support() == AP_DUAL_CP_VOOCPHY) &&
 	    oplus_vooc_get_fast_chg_type() == CHARGER_SUBTYPE_FASTCHG_VOOC) {
@@ -12986,10 +13002,8 @@ static void oplus_chg_pd_config(struct oplus_chg_chip *chip)
 		return;
 	}
 
-	if (chip->charger_type != POWER_SUPPLY_TYPE_USB_DCP) {
-		chip->pd_chging = false;
+	if (!oplus_chg_promote_pd_to_dcp(chip))
 		return;
-	}
 	if (oplus_is_ufcs_charging() == true) {
 		chg_err("oplus_is_ufcs_charging\n");
 		return;
@@ -13069,7 +13083,7 @@ static void oplus_chg_pdqc_to_normal(struct oplus_chg_chip *chip)
 	if (!chip->chg_ops->get_charger_subtype) {
 		return;
 	}
-	if (!chip->chg_ops->oplus_chg_pd_setup || !chip->chg_ops->set_qc_config) {
+	if (!chip->chg_ops->oplus_chg_pd_setup && !chip->chg_ops->set_qc_config) {
 		return;
 	}
 	if (oplus_pps_get_chg_status() == PPS_CHARGERING) {
@@ -13092,7 +13106,8 @@ static void oplus_chg_pdqc_to_normal(struct oplus_chg_chip *chip)
 	} else {
 		pdqc_9v = false;
 	}
-	if (chip->chg_ops->get_charger_subtype() == CHARGER_SUBTYPE_PD) {
+	if (chip->chg_ops->get_charger_subtype() == CHARGER_SUBTYPE_PD &&
+	    chip->chg_ops->oplus_chg_pd_setup) {
 		if ((chip->batt_volt > chip->limits.vbatt_pdqc_to_5v_thr || chip->cool_down_force_5v ||
 		     (chip->limits.tbatt_pdqc_to_5v_thr > 0 && chip->temperature > chip->limits.tbatt_pdqc_to_5v_thr)) &&
 		    pdqc_9v == true) {
@@ -13132,7 +13147,8 @@ static void oplus_chg_pdqc_to_normal(struct oplus_chg_chip *chip)
 			}
 			oplus_chg_enable_burst_mode(true);
 		}
-	} else if (chip->chg_ops->get_charger_subtype() == CHARGER_SUBTYPE_QC) {
+	} else if (chip->chg_ops->get_charger_subtype() == CHARGER_SUBTYPE_QC &&
+		   chip->chg_ops->set_qc_config) {
 		if ((chip->batt_volt > chip->limits.vbatt_pdqc_to_5v_thr || chip->cool_down_force_5v ||
 		     (chip->limits.tbatt_pdqc_to_5v_thr > 0 && chip->temperature > chip->limits.tbatt_pdqc_to_5v_thr)) &&
 		    pdqc_9v == true) {

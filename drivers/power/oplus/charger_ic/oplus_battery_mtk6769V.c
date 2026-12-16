@@ -6526,13 +6526,14 @@ EXPORT_SYMBOL(oplus_even_pd_get_type);
 int oplus_even_pd_setup(void)
 {
 	int pdo_5v_ma = 0, pdo_9v_ma = 0;
-	int req_mv, req_ma, vbus_mv, ret;
+	int req_mv, req_ma, vbus_mv = 0, contract_ma = 0, ret;
 
 	if (oplus_even_pd_get_type() == PD_INACTIVE)
 		return -EINVAL;
 
 	oplus_mtk_pd_find_caps(&pdo_5v_ma, &pdo_9v_ma);
-	vbus_mv = oplus_chg_get_charger_voltage();
+	if (tcpm_inquire_pd_contract(pinfo->tcpc, &vbus_mv, &contract_ma) != TCPM_SUCCESS)
+		vbus_mv = oplus_chg_get_charger_voltage();
 
 	if (vbus_mv > 7500) {
 		req_mv = 5000;

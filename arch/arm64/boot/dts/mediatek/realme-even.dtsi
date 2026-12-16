@@ -231,6 +231,8 @@
 		chg-irq-gpio = <&pio 20 0x0>;
 		pinctrl-names = "default";
 		pinctrl-0 = <&sgm41512_int_default>;
+		io-channels = <&pmic_auxadc 0x02>;
+		io-channel-names = "pmic_vbus_voltage";
 	};
 
 	bq2589x@6a {

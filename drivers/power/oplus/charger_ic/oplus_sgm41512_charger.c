@@ -145,6 +145,8 @@ struct chip_sgm41512 {
 enum power_supply_type charger_type_sgm = POWER_SUPPLY_TYPE_UNKNOWN;
 
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0))
+extern signed int battery_meter_get_charger_voltage(void);
+
 static int battery_get_vbus(void)
 {
 	int ret = 0;
@@ -166,7 +168,7 @@ static int battery_get_vbus(void)
 				val = prop.intval;
 			power_supply_put(chrdet_psy);
 		} else {
-			ret = -ENODEV;
+			val = battery_meter_get_charger_voltage();
 		}
 	}
 
@@ -472,7 +474,11 @@ static int sgm41512_input_current_limit_write(int value)
 	}
 
 	pr_err("usb input max current limit=%d setting %02x\n", value, i);
-	aicl_point_temp = chip->sw_aicl_point;
+	chg_vol = battery_get_vbus();
+	if (chg_vol > 7600)
+		aicl_point_temp = 7600;
+	else
+		aicl_point_temp = chip->sw_aicl_point;
 
 	if (value < 300) {
 		j = 0;
@@ -486,7 +492,7 @@ static int sgm41512_input_current_limit_write(int value)
 	rc = sgm41512_config_interface(chip, REG00_SGM41512_ADDRESS, REG00_SGM41512_INPUT_CURRENT_LIMIT_500MA, REG00_SGM41512_INPUT_CURRENT_LIMIT_MASK);
 	msleep(90);
 	chg_vol = battery_get_vbus();
-	if (chg_vol < aicl_point_temp) {
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		j = 2;
 		goto aicl_pre_step;
 	} else if (value < 900)
@@ -496,7 +502,7 @@ static int sgm41512_input_current_limit_write(int value)
 	rc = sgm41512_config_interface(chip, REG00_SGM41512_ADDRESS, REG00_SGM41512_INPUT_CURRENT_LIMIT_900MA, REG00_SGM41512_INPUT_CURRENT_LIMIT_MASK);
 	msleep(90);
 	chg_vol = battery_get_vbus();
-	if (chg_vol < aicl_point_temp) {
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		j = j - 1;
 		goto aicl_pre_step;
 	} else if (value < 1200)
@@ -506,7 +512,7 @@ static int sgm41512_input_current_limit_write(int value)
 	rc = sgm41512_config_interface(chip, REG00_SGM41512_ADDRESS, REG00_SGM41512_INPUT_CURRENT_LIMIT_1200MA, REG00_SGM41512_INPUT_CURRENT_LIMIT_MASK);
 	msleep(90);
 	chg_vol = battery_get_vbus();
-	if (chg_vol < aicl_point_temp) {
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		j = j - 1;
 		goto aicl_pre_step;
 	}
@@ -515,7 +521,7 @@ static int sgm41512_input_current_limit_write(int value)
 	rc = sgm41512_config_interface(chip, REG00_SGM41512_ADDRESS, REG00_SGM41512_INPUT_CURRENT_LIMIT_1500MA, REG00_SGM41512_INPUT_CURRENT_LIMIT_MASK);
 	msleep(90);
 	chg_vol = battery_get_vbus();
-	if (chg_vol < aicl_point_temp) {
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		j = j - 2; /* We DO NOT use 1.2A here */
 		goto aicl_pre_step;
 	} else if (value < 1500) {
@@ -535,7 +541,7 @@ static int sgm41512_input_current_limit_write(int value)
 	}
 	chg_vol = chg_vol_avg(chg_vol_all);
 
-	if (chg_vol < aicl_point_temp) {
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		j = j - 1;
 		goto aicl_pre_step;
 	} else if (value < 3000)
@@ -545,7 +551,7 @@ static int sgm41512_input_current_limit_write(int value)
 	rc = sgm41512_config_interface(chip, REG00_SGM41512_ADDRESS, REG00_SGM41512_INPUT_CURRENT_LIMIT_3000MA, REG00_SGM41512_INPUT_CURRENT_LIMIT_MASK);
 	msleep(90);
 	chg_vol = battery_get_vbus();
-	if (chg_vol < aicl_point_temp) {
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		j = j - 1;
 		goto aicl_pre_step;
 	} else if (value >= 3000)
@@ -2552,9 +2558,11 @@ static int sgm41512_driver_probe(struct i2c_client *client, const struct i2c_dev
 	}
 	chan_vbus = devm_iio_channel_get(
 		&client->dev, "pmic_vbus_voltage");
+	if (IS_ERR(chan_vbus))
+		chan_vbus = devm_iio_channel_get(&client->dev, "pmic_vbus");
 	if (IS_ERR(chan_vbus)) {
 		ret = PTR_ERR(chan_vbus);
-		pr_err("%s: pmic_battery_temp auxadc get fail, ret=%d\n", __func__, ret);
+		pr_err("%s: pmic_vbus auxadc get fail, ret=%d\n", __func__, ret);
 	}
 #endif
 	/* Register charger device */

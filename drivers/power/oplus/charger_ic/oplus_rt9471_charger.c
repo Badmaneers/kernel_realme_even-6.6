@@ -2603,7 +2603,7 @@ int oplus_rt9471_set_aicr(int current_ma)
 	msleep(90);
 	
 	chg_vol = battery_meter_get_charger_voltage();
-	if (chg_vol < aicl_point_temp) {
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		chg_debug( "use 500 here\n");
 		goto aicl_end;
 	} else if (current_ma < 900)
@@ -2613,7 +2613,7 @@ int oplus_rt9471_set_aicr(int current_ma)
 	__rt9471_set_aicr(rt9471, usb_icl[i] * 1000);
 	msleep(90);
 	chg_vol = battery_meter_get_charger_voltage();
-	if (chg_vol < aicl_point_temp) {
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		i = i - 1;
 		goto aicl_pre_step;
 	} else if (current_ma < 1200)
@@ -2623,7 +2623,7 @@ int oplus_rt9471_set_aicr(int current_ma)
 	__rt9471_set_aicr(rt9471, usb_icl[i] * 1000);
 	msleep(90);
 	chg_vol = battery_meter_get_charger_voltage();
-	if (chg_vol < aicl_point_temp) {
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		i = i - 1;
 		goto aicl_pre_step;
 	}
@@ -2633,7 +2633,7 @@ int oplus_rt9471_set_aicr(int current_ma)
 	__rt9471_set_aicr(rt9471, usb_icl[i] * 1000);
 	msleep(120);
 	chg_vol = battery_meter_get_charger_voltage();
-	if (chg_vol < aicl_point_temp) {
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		i = i - 2; //We DO NOT use 1.2A here
 		goto aicl_pre_step;
 	} else if (current_ma < 1500) {
@@ -2647,7 +2647,7 @@ int oplus_rt9471_set_aicr(int current_ma)
 	__rt9471_set_aicr(rt9471, usb_icl[i] * 1000);
 	msleep(120);
 	chg_vol = battery_meter_get_charger_voltage();
-	if (chg_vol < aicl_point_temp) {
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		i = i - 2; //1.2
 		goto aicl_pre_step;
 	}
@@ -2656,7 +2656,7 @@ int oplus_rt9471_set_aicr(int current_ma)
 	aicl_point_temp = aicl_point;
 	__rt9471_set_aicr(rt9471, usb_icl[i] * 1000);
 	msleep(90);
-	if (chg_vol < aicl_point_temp) {
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		i =  i - 2;//1.5
 		goto aicl_pre_step;
 	} else if (current_ma < 3000)
@@ -2666,7 +2666,7 @@ int oplus_rt9471_set_aicr(int current_ma)
 	__rt9471_set_aicr(rt9471, usb_icl[i] * 1000);
 	msleep(90);
 	chg_vol = battery_meter_get_charger_voltage();
-	if (chg_vol < aicl_point_temp) {
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		i = i - 1;
 		goto aicl_pre_step;
 	} else if (current_ma >= 3000)
