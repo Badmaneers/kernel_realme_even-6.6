@@ -720,10 +720,18 @@ static void sgm41512_set_aicl_point(int vbatt)
 		chip->hw_aicl_point = 4500;
 		chip->sw_aicl_point = 4550;
 		sgm41512_set_vindpm_vol(chip->hw_aicl_point);
+
+	sgm41512_config_interface(chip, REG06_SGM41512_ADDRESS,
+				  REG06_SGM41512_OVP_14V,
+				  REG06_SGM41512_OVP_MASK);
 	} else if (chip->hw_aicl_point == 4500 && vbatt <= 4100) {
 		chip->hw_aicl_point = 4400;
 		chip->sw_aicl_point = 4500;
 		sgm41512_set_vindpm_vol(chip->hw_aicl_point);
+
+	sgm41512_config_interface(chip, REG06_SGM41512_ADDRESS,
+				  REG06_SGM41512_OVP_14V,
+				  REG06_SGM41512_OVP_MASK);
 	}
 }
 
@@ -1039,8 +1047,15 @@ int sgm41512_otg_disable(void)
 	return rc;
 }
 
+extern int oplus_even_pd_get_type(void);
+extern int oplus_even_pd_setup(void);
+
 int oplus_sgm41512_get_charger_type(void)
 {
+	if ((charger_type_sgm == POWER_SUPPLY_TYPE_USB ||
+	     charger_type_sgm == POWER_SUPPLY_TYPE_UNKNOWN) &&
+	    oplus_even_pd_get_type() != PD_INACTIVE)
+		return POWER_SUPPLY_TYPE_USB_DCP;
 	return charger_type_sgm;
 }
 
@@ -1061,6 +1076,8 @@ bool oplus_sgm41512_need_to_check_ibatt(void)
 
 int oplus_sgm41512_chg_get_charger_subtype(void)
 {
+	if (oplus_even_pd_get_type() != PD_INACTIVE)
+		return CHARGER_SUBTYPE_PD;
 	return CHARGER_SUBTYPE_DEFAULT;
 }
 
@@ -1362,6 +1379,10 @@ static int sgm41512_hardware_init(void)
 
 	sgm41512_set_vindpm_vol(chip->hw_aicl_point);
 
+	sgm41512_config_interface(chip, REG06_SGM41512_ADDRESS,
+				  REG06_SGM41512_OVP_14V,
+				  REG06_SGM41512_OVP_MASK);
+
 	if (get_boot_mode() == META_BOOT || get_boot_mode() == FACTORY_BOOT ||
 	    get_boot_mode() == ADVMETA_BOOT || get_boot_mode() == ATE_FACTORY_BOOT)
 		sgm41512_suspend_charger();
@@ -1528,12 +1549,19 @@ static int sgm41512_enable_shipmode(bool en)
 
 int oplus_sgm41512_get_pd_type(void)
 {
-	return 0;
+	return oplus_even_pd_get_type();
 }
 
 int oplus_sgm41512_pd_setup(void)
 {
-	return -EINVAL;
+	struct chip_sgm41512 *chip = charger_ic;
+
+	if (chip) {
+		sgm41512_config_interface(chip, REG06_SGM41512_ADDRESS,
+					  REG06_SGM41512_OVP_14V,
+					  REG06_SGM41512_OVP_MASK);
+	}
+	return oplus_even_pd_setup();
 }
 
 int oplus_sgm41512_set_qc_config(void)

@@ -134,6 +134,12 @@
 /* Address:06h */
 #define REG06_SGM41512_ADDRESS							0x06
 
+#define REG06_SGM41512_OVP_MASK							(BIT(7) | BIT(6))
+#define REG06_SGM41512_OVP_5P5V							0x00
+#define REG06_SGM41512_OVP_6P5V							BIT(6)
+#define REG06_SGM41512_OVP_10P5V						BIT(7)
+#define REG06_SGM41512_OVP_14V							(BIT(7) | BIT(6))
+
 #define REG06_SGM41512_OTG_VLIM_MASK						(BIT(5) | BIT(4))
 #define REG06_SGM41512_OTG_VLIM_5150MV					BIT(5)
 

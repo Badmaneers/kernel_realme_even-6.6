@@ -345,6 +345,8 @@ extern void mt_usb_connect(void);
 extern void mt_usb_disconnect(void);
 extern void oplus_set_typec_cc_open(void);
 extern void oplus_set_typec_sinkonly(void);
+extern int oplus_even_pd_get_type(void);
+extern int oplus_even_pd_setup(void);
 static bool bq2589x_is_dcp(struct bq2589x *bq);
 static bool bq2589x_is_hvdcp(struct bq2589x *bq);
 
@@ -2963,6 +2965,10 @@ int oplus_bq2589x_get_charger_type(void)
 	}
 
 	bq2589x_get_charger_type(g_bq, &type);
+	if ((g_bq->oplus_chg_type == POWER_SUPPLY_TYPE_USB ||
+	     g_bq->oplus_chg_type == POWER_SUPPLY_TYPE_UNKNOWN) &&
+	    oplus_even_pd_get_type() != PD_INACTIVE)
+		return POWER_SUPPLY_TYPE_USB_DCP;
 	chg_info(" %s pre_chg_type = %d,g_bq->oplus_chg_type = %d \n ", __func__, pre_chg_type, g_bq->oplus_chg_type);
 	return g_bq->oplus_chg_type;
 }
@@ -3063,7 +3069,9 @@ bool oplus_bq2589x_check_chrdet_status(void)
 
 static int oplus_bq2589x_get_charger_subtype(void)
 {
-	if ((bq2589x_is_hvdcp(g_bq) || g_bq->hvdcp_can_enabled)
+	if (oplus_even_pd_get_type() != PD_INACTIVE) {
+		return CHARGER_SUBTYPE_PD;
+	} else if ((bq2589x_is_hvdcp(g_bq) || g_bq->hvdcp_can_enabled)
 		&& (!disable_qc)) {
 		return CHARGER_SUBTYPE_QC;
 	} else {
@@ -3443,7 +3451,7 @@ static void charger_type_thread_init(void)
 
 int oplus_bq2589x_get_pd_type(void)
 {
-    return 0;
+	return oplus_even_pd_get_type();
 }
 
 #define VBUS_VOL_5V	5000
@@ -3451,8 +3459,9 @@ int oplus_bq2589x_get_pd_type(void)
 #define IBUS_VOL_2A	2000
 #define IBUS_VOL_3A	3000
 
-int oplus_bq2589x_pd_setup (void){
-    return false;
+int oplus_bq2589x_pd_setup(void)
+{
+	return oplus_even_pd_setup();
 }
 
 static void oplus_mt_power_off(void)

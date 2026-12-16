@@ -55,6 +55,8 @@ extern void set_charger_ic(int sel);
 extern void Charger_Detect_Init(void);
 extern void Charger_Detect_Release(void);
 extern bool is_usb_rdy(void);
+extern int oplus_even_pd_get_type(void);
+extern int oplus_even_pd_setup(void);
 struct rt9471_chip *rt9471 = NULL;
 extern signed int battery_meter_get_charger_voltage(void);
 int dump_more_reg = 0;
@@ -2818,6 +2820,10 @@ int oplus_rt9471_get_chg_current_step(void)
 
 int oplus_rt9471_get_charger_type(void)
 {
+	if ((charger_type == POWER_SUPPLY_TYPE_USB ||
+	     charger_type == POWER_SUPPLY_TYPE_UNKNOWN) &&
+	    oplus_even_pd_get_type() != PD_INACTIVE)
+		return POWER_SUPPLY_TYPE_USB_DCP;
 	return charger_type;
 }
 
@@ -2858,7 +2864,19 @@ int oplus_rt9471_get_chargerid_switch_val(void)
 
 int oplus_chg_get_charger_subtype(void)
 {
+	if (oplus_even_pd_get_type() != PD_INACTIVE)
+		return CHARGER_SUBTYPE_PD;
 	return CHARGER_SUBTYPE_DEFAULT;
+}
+
+static int oplus_rt9471_get_pd_type(void)
+{
+	return oplus_even_pd_get_type();
+}
+
+static int oplus_rt9471_pd_setup(void)
+{
+	return oplus_even_pd_setup();
 }
 
 bool oplus_rt9471_need_to_check_ibatt(void)
@@ -2934,8 +2952,8 @@ struct oplus_chg_operations  oplus_chg_rt9471_ops = {
     .get_dyna_aicl_result = oplus_rt9471_get_dyna_aicl_result,
     .get_shortc_hw_gpio_status = oplus_rt9471_get_shortc_hw_gpio_status,
 //	void (*check_is_iindpm_mode) (void);
-    .oplus_chg_get_pd_type = NULL,
-    .oplus_chg_pd_setup = NULL,
+    .oplus_chg_get_pd_type = oplus_rt9471_get_pd_type,
+    .oplus_chg_pd_setup = oplus_rt9471_pd_setup,
 	.get_charger_subtype = oplus_chg_get_charger_subtype,
 	.set_qc_config = NULL,
 	.enable_qc_detect = NULL,
