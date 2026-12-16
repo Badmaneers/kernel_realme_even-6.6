@@ -9096,6 +9096,22 @@ void oplus_charger_detect_check(struct oplus_chg_chip *chip)
 		if (oplus_switching_support_parallel_chg() == PARALLEL_MOS_CTRL)
 			parallel_chg_check_balance_bat_status();
 
+#ifdef CONFIG_OPLUS_CHARGER_MTK
+		if (chip->charger_type == POWER_SUPPLY_TYPE_USB &&
+		    chip->chg_ops->get_charger_type &&
+		    chip->chg_ops->get_charger_type() == POWER_SUPPLY_TYPE_USB_DCP) {
+			chip->charger_type = POWER_SUPPLY_TYPE_USB_DCP;
+			chip->ac_online = true;
+			chip->usb_online = false;
+			if (chip->chg_ops->usb_disconnect && charger_flag == 1) {
+				chip->chg_ops->usb_disconnect();
+				charger_flag = 0;
+			}
+			oplus_chg_turn_on_charging(chip);
+			chg_info("Type-C/PD ready after BC1.2, promoting charger_type to DCP\n");
+		}
+#endif
+
 		if (chip->charger_type == POWER_SUPPLY_TYPE_UNKNOWN) {
 			noplug_temperature = oplus_get_report_batt_temp();
 			noplug_batt_volt_max = chip->batt_volt_max;
