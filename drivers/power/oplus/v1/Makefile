@@ -32,7 +32,7 @@ subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/include
 subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/usb20/
 subdir-ccflags-y += -I$(srctree)/drivers/power/supply
 else ifeq ($(CONFIG_OPLUS_CHARGER_MTK6769R),y)
-subdir-ccflags-y += -Werror -I$(srctree)/drivers/misc/mediatek/pmic/include
+subdir-ccflags-y += -Werror -I$(srctree)/drivers/misc/mediatek/pmic/include -I$(srctree)/drivers/usb/mtu3
 endif
 
 ifeq ($(CONFIG_OPLUS_CHARGER_MTK6835T),y)
@@ -354,6 +354,8 @@ oplus_chg-$(CONFIG_OPLUS_CHARGER_MTK6769R) += \
 		voocphy/oplus_voocphy.o \
 		charger_ic/oplus_sc6607_charger.o \
 		charger_ic/oplus_sgm41512_charger.o \
+		charger_ic/oplus_bq2589x_gki.o \
+		charger_ic/oplus_rt9471_charger.o \
 		charger_ic/oplus_battery_mtk6769V.o \
 		charger_ic/oplus_usbtemp.o
 

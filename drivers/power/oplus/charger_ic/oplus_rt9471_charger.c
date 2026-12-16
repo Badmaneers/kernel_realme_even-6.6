@@ -26,13 +26,17 @@
 #include <linux/delay.h>
 #include <linux/kthread.h>
 
+#include "../oplus_chg_module.h"
+#include "../oplus_charger.h"
+#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0))
 #include <mt-plat/upmu_common.h>
+#include "../../mediatek/charger/mtk_charger_intf.h"
+#endif
 #if 0
 //#ifdef CONFIG_RT_REGMAP
 #include <mt-plat/rt-regmap.h>
 #endif
 
-#include "../../mediatek/charger/mtk_charger_intf.h"
 #include "oplus_rt9471_reg.h"
 #define RT9471_DRV_VERSION	"1.0.6_MTK"
 
@@ -40,7 +44,7 @@
 #if (LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0))
 #include <mt-plat/charger_class.h>
 #include <mt-plat/charger_type.h>
-#else
+#elif (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0))
 #include <soc/oplus/system/oplus_project.h>
 #include <mt-plat/v1/charger_class.h>
 #include <mt-plat/v1/charger_type.h>
@@ -48,6 +52,9 @@
 #endif /*OPLUS_FEATURE_CHG_BASIC*/
 
 extern void set_charger_ic(int sel);
+extern void Charger_Detect_Init(void);
+extern void Charger_Detect_Release(void);
+extern bool is_usb_rdy(void);
 struct rt9471_chip *rt9471 = NULL;
 extern signed int battery_meter_get_charger_voltage(void);
 int dump_more_reg = 0;
@@ -216,7 +223,7 @@ struct rt9471_chip {
 	enum charger_type chg_type;
 	struct power_supply *psy;
 	char bc12_en_name[16];
-	struct wakeup_source bc12_en_ws;
+	struct wakeup_source *bc12_en_ws;
 	int bc12_en_buf[2];
 	int bc12_en_buf_idx;
 	struct completion bc12_en_req;
@@ -1672,11 +1679,10 @@ static inline void rt9471_irq_unmask(struct rt9471_chip *chip, int irqnum)
 
 static int rt9471_parse_dt(struct rt9471_chip *chip)
 {
-	int ret = 0, len = 0, irqcnt = 0, irqnum = 0;
+	int ret = 0, irqcnt = 0, irqnum = 0;
 	struct device_node *parent_np = chip->dev->of_node, *np = NULL;
 	struct rt9471_desc *desc = NULL;
 	const char *name = NULL;
-	char *ceb_name = NULL;
 
 	dev_info(chip->dev, "%s\n", __func__);
 
@@ -2232,12 +2238,14 @@ static int rt9471_kick_wdt(struct charger_device *chg_dev)
 static int rt9471_event(struct charger_device *chg_dev, u32 event, u32 args)
 {
 	switch (event) {
+#ifdef EVENT_EOC
 	case EVENT_EOC:
 		//charger_dev_notify(chg_dev, CHARGER_DEV_NOTIFY_EOC);
 		break;
 	case EVENT_RECHARGE:
 		//charger_dev_notify(chg_dev, CHARGER_DEV_NOTIFY_RECHG);
 		break;
+#endif
 	default:
 		break;
 	}
@@ -2864,6 +2872,17 @@ bool oplus_rt9471_get_shortc_hw_gpio_status(void)
 	return false;
 }
 
+extern void kernel_power_off(void);
+static void rt9471_mt_power_off(void)
+{
+	kernel_power_off();
+}
+
+static int oplus_get_boot_reason(void)
+{
+	return 0;
+}
+
 struct oplus_chg_operations  oplus_chg_rt9471_ops = {
 	.dump_registers = oplus_rt9471_dump_registers,
 	.kick_wdt = oplus_rt9471_kick_wdt,
@@ -2895,11 +2914,11 @@ struct oplus_chg_operations  oplus_chg_rt9471_ops = {
 	.check_chrdet_status = (bool (*) (void)) pmic_chrdet_status,
 
 	.get_boot_mode = (int (*)(void))get_boot_mode,
-	.get_boot_reason = (int (*)(void))get_boot_reason,
+	.get_boot_reason = (int (*)(void))oplus_get_boot_reason,
 	.get_instant_vbatt = oplus_battery_meter_get_battery_voltage,
 	.get_rtc_soc = oplus_get_rtc_ui_soc,
 	.set_rtc_soc = oplus_set_rtc_ui_soc,
-	.set_power_off = mt_power_off,
+	.set_power_off = rt9471_mt_power_off,
 	.usb_connect = mt_usb_connect,
 	.usb_disconnect = mt_usb_disconnect,
     .get_chg_current_step = oplus_rt9471_get_chg_current_step,
@@ -2950,7 +2969,6 @@ static ssize_t dump_more_reg_store(struct device *dev,
 				   struct device_attribute *attr,
 				   const char *buf, size_t count)
 {
-	struct rt9471_chip *chip = dev_get_drvdata(dev);
 	int ret = 0;
 	
 	ret = kstrtoint(buf, 10, &dump_more_reg);
@@ -2964,8 +2982,7 @@ static ssize_t dump_more_reg_store(struct device *dev,
 
 static const DEVICE_ATTR_WO(dump_more_reg);
 
-static int rt9471_probe(struct i2c_client *client,
-			const struct i2c_device_id *id)
+static int rt9471_probe(struct i2c_client *client)
 {
 	int ret = 0;
 	struct rt9471_chip *chip = NULL;
@@ -3002,7 +3019,7 @@ static int rt9471_probe(struct i2c_client *client,
 	if (chip->dev_id == RT9470D_DEVID || chip->dev_id == RT9471D_DEVID) {
 		snprintf(chip->bc12_en_name, sizeof(chip->bc12_en_name),
 			 "rt9471.%s", dev_name(chip->dev));
-		wakeup_source_init(&chip->bc12_en_ws, chip->bc12_en_name);
+		chip->bc12_en_ws = wakeup_source_register(chip->dev, chip->bc12_en_name);
 		chip->bc12_en_buf[0] = chip->bc12_en_buf[1] = -1;
 		chip->bc12_en_buf_idx = 0;
 		init_completion(&chip->bc12_en_req);
@@ -3109,11 +3126,7 @@ err_register_rm:
 err_parse_dt:
 	if (chip->bc12_en_kthread) {
 		kthread_stop(chip->bc12_en_kthread);
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0))
-		wakeup_source_trash(&chip->bc12_en_ws);
-#else
-		wakeup_source_unregister(&chip->bc12_en_ws);
-#endif
+		wakeup_source_unregister(chip->bc12_en_ws);
 	}
 err_kthread_run:
 err_nodev:
@@ -3137,7 +3150,7 @@ static void rt9471_shutdown(struct i2c_client *client)
 	__rt9471_enable_hz(chip,false);
 }
 
-static int rt9471_remove(struct i2c_client *client)
+static void rt9471_remove(struct i2c_client *client)
 {
 	struct rt9471_chip *chip = i2c_get_clientdata(client);
 
@@ -3153,18 +3166,12 @@ static int rt9471_remove(struct i2c_client *client)
 #endif /* CONFIG_RT_REGMAP */
 	if (chip->bc12_en_kthread) {
 		kthread_stop(chip->bc12_en_kthread);
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0))
-		wakeup_source_trash(&chip->bc12_en_ws);
-#else
-		wakeup_source_unregister(&chip->bc12_en_ws);
-#endif
+		wakeup_source_unregister(chip->bc12_en_ws);
 	}
 	mutex_destroy(&chip->io_lock);
 	mutex_destroy(&chip->bc12_lock);
 	mutex_destroy(&chip->bc12_en_lock);
 	mutex_destroy(&chip->hidden_mode_lock);
-
-	return 0;
 }
 
 static int rt9471_suspend(struct device *dev)
@@ -3220,7 +3227,16 @@ static struct i2c_driver rt9471_i2c_driver = {
 	.remove = rt9471_remove,
 	.id_table = rt9471_i2c_device_id,
 };
-module_i2c_driver(rt9471_i2c_driver);
+static int __init rt9471_i2c_driver_init(void)
+{
+	return i2c_add_driver(&rt9471_i2c_driver);
+}
+
+static void __exit rt9471_i2c_driver_exit(void)
+{
+	i2c_del_driver(&rt9471_i2c_driver);
+}
+oplus_chg_module_register(rt9471_i2c_driver);
 
 
 MODULE_LICENSE("GPL");

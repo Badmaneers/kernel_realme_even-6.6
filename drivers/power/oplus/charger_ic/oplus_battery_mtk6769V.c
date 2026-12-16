@@ -6705,8 +6705,12 @@ static int oplus_charger_probe(struct platform_device *pdev)
 		} else {
 			switch(charger_ic__det_flag) {
 			case (1 << RT9471D):
-				/*oplus_chip->chg_ops = &oplus_chg_rt9471_ops;*/
-				chg_err("RT9471D charger IC currently not supported\n");
+				oplus_chip->chg_ops = &oplus_chg_rt9471_ops;
+				chg_err("charger IC rt9471 successful\n");
+				break;
+			case (1 << BQ2589X):
+				oplus_chip->chg_ops = &oplus_chg_bq2589x_ops;
+				chg_err("charger IC bq2589x successful\n");
 				break;
 			case (1 << SGM41512):
 				oplus_chip->chg_ops = &oplus_chg_sgm41512_ops;
