@@ -2,7 +2,7 @@
 ccflags-$(CONFIG_DRM_MEDIATEK_V2) += -I$(DEVICE_MODULES_PATH)/drivers/gpu/drm/mediatek/mediatek_v2/
 ccflags-y += -I$(DEVICE_MODULES_PATH)/drivers/input/touchscreen/focaltech_touch/
 
-obj-m += focaltech_touch.o
+obj-$(CONFIG_TOUCHSCREEN_FOCALTECH_TOUCH) += focaltech_touch.o
 focaltech_touch-y	+=  focaltech_core.o
 focaltech_touch-y	+=  focaltech_ex_fun.o
 focaltech_touch-y	+=  focaltech_ex_mode.o

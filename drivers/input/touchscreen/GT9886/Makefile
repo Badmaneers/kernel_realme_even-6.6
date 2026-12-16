@@ -4,8 +4,9 @@
 
 #For display ESD recovery
 ccflags-$(CONFIG_DRM_MEDIATEK_V2) += -I$(DEVICE_MODULES_PATH)/drivers/gpu/drm/mediatek/mediatek_v2/
+ccflags-y += -Dgoodix_i2c_read=gt9886_i2c_read -Dgoodix_i2c_write=gt9886_i2c_write
 
-obj-m += gt9886.o
+obj-y += gt9886.o
 gt9886-y += goodix_ts_i2c.o
 gt9886-y += goodix_ts_core.o
 gt9886-y += goodix_cfg_bin.o
