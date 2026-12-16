@@ -23,21 +23,36 @@
 #include <linux/bitops.h>
 
 #include "oplus_bq2591x_reg.h"
-#include <mt-plat/upmu_common.h>
-#include <mt-plat/mtk_boot.h>
 #include <linux/version.h>
 #if (LINUX_VERSION_CODE < KERNEL_VERSION(4, 19, 0))
+#include <mt-plat/upmu_common.h>
+#include <mt-plat/mtk_boot.h>
 #include <mt-plat/charger_class.h>
 #include <mt-plat/charger_type.h>
-#else
+#elif (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0))
+#include <mt-plat/upmu_common.h>
+#include <mt-plat/mtk_boot.h>
 #include <mt-plat/v1/charger_class.h>
 #include <mt-plat/v1/charger_type.h>
+#include "../../mediatek/charger/mtk_charger_intf.h"
 #endif
 
-#include "../../mediatek/charger/mtk_charger_intf.h"
+#include "../oplus_chg_module.h"
 #include "../oplus_charger.h"
 
 extern void set_charger_ic(int sel);
+extern signed int battery_meter_get_charger_voltage(void);
+extern void kernel_power_off(void);
+
+static void bq2591x_mt_power_off(void)
+{
+	kernel_power_off();
+}
+
+static int oplus_get_boot_reason(void)
+{
+	return 0;
+}
 
 static struct bq2591x *g_bq;
 static int bq2591x_online = false;
@@ -871,8 +886,6 @@ static void bq2591x_monitor_workfunc(struct work_struct *work)
 
 static int bq2591x_plug_in(struct charger_device *chg_dev)
 {
-	struct bq2591x *bq = dev_get_drvdata(&chg_dev->dev);
-	
 	int ret;
 	
 	ret = bq2591x_charging(chg_dev, true);
@@ -885,8 +898,6 @@ static int bq2591x_plug_in(struct charger_device *chg_dev)
 
 static int bq2591x_plug_out(struct charger_device *chg_dev)
 {
-	struct bq2591x *bq = dev_get_drvdata(&chg_dev->dev);
-	
 	int ret;
 	
 	ret = bq2591x_charging(chg_dev, false);
@@ -1091,8 +1102,8 @@ int oplus_bq2591x_set_aicr(int current_ma)
 	oplus_bq2591x_set_input_current_limit(usb_icl[i]);
 	msleep(90);
 
-	chg_vol = battery_get_vbus();
-	if (chg_vol < aicl_point_temp) {
+	chg_vol = battery_meter_get_charger_voltage();
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		pr_debug( "use 500 here\n");
 		goto aicl_end;
 	} else if (current_ma < 900)
@@ -1101,8 +1112,8 @@ int oplus_bq2591x_set_aicr(int current_ma)
 	i = 2; /* 900 */
 	oplus_bq2591x_set_input_current_limit(usb_icl[i]);
 	msleep(90);
-	chg_vol = battery_get_vbus();
-	if (chg_vol < aicl_point_temp) {
+	chg_vol = battery_meter_get_charger_voltage();
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		i = i - 1;
 		goto aicl_pre_step;
 	} else if (current_ma < 1200)
@@ -1111,8 +1122,8 @@ int oplus_bq2591x_set_aicr(int current_ma)
 	i = 3; /* 1200 */
 	oplus_bq2591x_set_input_current_limit(usb_icl[i]);
 	msleep(90);
-	chg_vol = battery_get_vbus();
-	if (chg_vol < aicl_point_temp) {
+	chg_vol = battery_meter_get_charger_voltage();
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		i = i - 1;
 		goto aicl_pre_step;
 	}
@@ -1121,8 +1132,8 @@ int oplus_bq2591x_set_aicr(int current_ma)
 	aicl_point_temp = aicl_point + 50;
 	oplus_bq2591x_set_input_current_limit(usb_icl[i]);
 	msleep(120);
-	chg_vol = battery_get_vbus();
-	if (chg_vol < aicl_point_temp) {
+	chg_vol = battery_meter_get_charger_voltage();
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		i = i - 2; //We DO NOT use 1.2A here
 		goto aicl_pre_step;
 	} else if (current_ma < 1500) {
@@ -1135,8 +1146,8 @@ int oplus_bq2591x_set_aicr(int current_ma)
 	aicl_point_temp = aicl_point + 50;
 	oplus_bq2591x_set_input_current_limit(usb_icl[i]);
 	msleep(120);
-	chg_vol = battery_get_vbus();
-	if (chg_vol < aicl_point_temp) {
+	chg_vol = battery_meter_get_charger_voltage();
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		i = i - 2; //1.2
 		goto aicl_pre_step;
 	}
@@ -1145,7 +1156,7 @@ int oplus_bq2591x_set_aicr(int current_ma)
 	aicl_point_temp = aicl_point;
 	oplus_bq2591x_set_input_current_limit(usb_icl[i]);
 	msleep(90);
-	if (chg_vol < aicl_point_temp) {
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		i =  i - 2;//1.5
 		goto aicl_pre_step;
 	} else if (current_ma < 3000)
@@ -1154,8 +1165,8 @@ int oplus_bq2591x_set_aicr(int current_ma)
 	i = 7; /* 3000 */
 	oplus_bq2591x_set_input_current_limit(usb_icl[i]);
 	msleep(90);
-	chg_vol = battery_get_vbus();
-	if (chg_vol < aicl_point_temp) {
+	chg_vol = battery_meter_get_charger_voltage();
+	if (chg_vol > 0 && chg_vol < aicl_point_temp) {
 		i = i - 1;
 		goto aicl_pre_step;
 	} else if (current_ma >= 3000)
@@ -1359,7 +1370,7 @@ struct oplus_chg_operations  oplus_chg_bq2591x_ops = {
 	.check_charger_resume = oplus_bq2591x_check_charger_resume,
 
 	.get_charger_type = oplus_bq2591x_get_charger_type,
-	.get_charger_volt = battery_get_vbus,
+	.get_charger_volt = battery_meter_get_charger_voltage,
 //	int (*get_charger_current)(void);
 	.get_chargerid_volt = NULL,
     .set_chargerid_switch_val = oplus_bq2591x_set_chargerid_switch_val,
@@ -1367,11 +1378,11 @@ struct oplus_chg_operations  oplus_chg_bq2591x_ops = {
 	.check_chrdet_status = (bool (*) (void)) pmic_chrdet_status,
 
 	.get_boot_mode = (int (*)(void))get_boot_mode,
-	.get_boot_reason = (int (*)(void))get_boot_reason,
+	.get_boot_reason = (int (*)(void))oplus_get_boot_reason,
 	.get_instant_vbatt = oplus_battery_meter_get_battery_voltage,
 	.get_rtc_soc = oplus_get_rtc_ui_soc,
 	.set_rtc_soc = oplus_set_rtc_ui_soc,
-	.set_power_off = mt_power_off,
+	.set_power_off = bq2591x_mt_power_off,
 	.usb_connect = mt_usb_connect,
 	.usb_disconnect = mt_usb_disconnect,
     .get_chg_current_step = oplus_bq2591x_get_chg_current_step,
@@ -1388,8 +1399,7 @@ struct oplus_chg_operations  oplus_chg_bq2591x_ops = {
 	.enable_shipmode = oplus_bq2591x_enable_shipmode,
 };
 
-static int bq2591x_charger_probe(struct i2c_client *client,
-			   const struct i2c_device_id *id)
+static int bq2591x_charger_probe(struct i2c_client *client)
 {
 	struct bq2591x *bq = NULL;
 	int ret;
@@ -1477,7 +1487,7 @@ err_detect_device:
 	return ret;
 }
 
-static int bq2591x_charger_remove(struct i2c_client *client)
+static void bq2591x_charger_remove(struct i2c_client *client)
 {
 	struct bq2591x *bq = i2c_get_clientdata(client);
 
@@ -1486,8 +1496,6 @@ static int bq2591x_charger_remove(struct i2c_client *client)
 	mutex_destroy(&bq->i2c_rw_lock);
 
 	sysfs_remove_group(&bq->dev->kobj, &bq2591x_attr_group);
-
-	return 0;
 }
 
 
@@ -1522,7 +1530,16 @@ static struct i2c_driver bq2591x_charger_driver = {
 	.shutdown   = bq2591x_charger_shutdown,
 };
 
-module_i2c_driver(bq2591x_charger_driver);
+static int __init bq2591x_charger_driver_init(void)
+{
+	return i2c_add_driver(&bq2591x_charger_driver);
+}
+
+static void __exit bq2591x_charger_driver_exit(void)
+{
+	i2c_del_driver(&bq2591x_charger_driver);
+}
+oplus_chg_module_register(bq2591x_charger_driver);
 
 MODULE_DESCRIPTION("TI BQ2591x Charger Driver");
 MODULE_LICENSE("GPL2");

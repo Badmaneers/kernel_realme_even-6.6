@@ -355,6 +355,7 @@ oplus_chg-$(CONFIG_OPLUS_CHARGER_MTK6769R) += \
 		charger_ic/oplus_sc6607_charger.o \
 		charger_ic/oplus_sgm41512_charger.o \
 		charger_ic/oplus_bq2589x_gki.o \
+		charger_ic/oplus_bq2591x_charger.o \
 		charger_ic/oplus_rt9471_charger.o \
 		charger_ic/oplus_battery_mtk6769V.o \
 		charger_ic/oplus_usbtemp.o
