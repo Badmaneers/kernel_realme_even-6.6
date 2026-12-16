@@ -348,7 +348,7 @@ static int32_t update_firmware_request(char *filename)
 		NVT_LOG("filename is %s\n", filename);
 
 		fw_is_builtin = false;
-		ret = request_firmware(&fw_entry, filename, &ts->client->dev);
+		ret = firmware_request_nowarn(&fw_entry, filename, &ts->client->dev);
 		if (ret) {
 			NVT_LOG("firmware %s not available (ret=%d), using built-in NT36525B HLT_B8 firmware (%zu bytes)\n",
 				filename, ret, sizeof(FW_206AC_NF_NT36525B_HLT_B8));
