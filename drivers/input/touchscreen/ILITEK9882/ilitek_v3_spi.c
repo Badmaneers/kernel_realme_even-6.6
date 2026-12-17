@@ -27,8 +27,8 @@ int ili_spi_write_then_read_split(struct spi_device *spi,
 	struct spi_message message;
 	struct spi_transfer	xfer[DMA_TRANSFER_MAX_CHUNK];
 
-	if (n_rx > SPI_RX_BUF_SIZE) {
-		ILI_ERR("Rx length is greater than spi local buf, abort\n");
+	if ((n_tx > SPI_TX_BUF_SIZE) || (n_rx > SPI_RX_BUF_SIZE)) {
+		ILI_ERR("Tx/Rx length is greater than spi local buf, abort\n");
 		status = -ENOMEM;
 		goto out;
 	}
