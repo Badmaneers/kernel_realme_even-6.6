@@ -5,6 +5,7 @@
 
 #include "firmware/ilitek_v3_fw.h"
 #include "ilitek_v3.h"
+#include <soc/oplus/boot/oplus_project.h>
 
 /* Debug level */
 bool debug_en = DEBUG_OUTPUT;
@@ -884,9 +885,42 @@ int ili_reset_ctrl(int mode)
 	return ret;
 }
 
+static bool ili_is_2076x_project(void)
+{
+	unsigned int project = get_project();
+
+	switch (project) {
+	case 20761:
+	case 20762:
+	case 20764:
+	case 20767:
+	case 20766:
+		return true;
+	case 0x2167A:
+	case 0x2167B:
+	case 0x2167C:
+	case 0x2167D:
+	case 0x216AF:
+	case 0x216B0:
+	case 0x216B1:
+		return false;
+	default:
+		break;
+	}
+
+	if (!saved_command_line)
+		return false;
+
+	return strstr(saved_command_line, "prjname=20761") ||
+	       strstr(saved_command_line, "prjname=20762") ||
+	       strstr(saved_command_line, "prjname=20764") ||
+	       strstr(saved_command_line, "prjname=20767") ||
+	       strstr(saved_command_line, "prjname=20766");
+}
+
 void ili_update_tp_module_info(void)
 {
-	bool is_20761 = saved_command_line && strstr(saved_command_line, "prjname=20761");
+	bool is_20761 = ili_is_2076x_project();
 
 	if (saved_command_line &&
 	    (strstr(saved_command_line, "ilt7807s") || strstr(saved_command_line, "ili7807s"))) {
