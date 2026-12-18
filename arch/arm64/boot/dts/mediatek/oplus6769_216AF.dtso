@@ -854,7 +854,7 @@
 		ti,bq2589x,charge-detect-enable;
 		charger_name = "primary_chg";
 		eint_name = "bq2589x";
-		status = "okay";
+		status = "disabled";
 	};
 };
 

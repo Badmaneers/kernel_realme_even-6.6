@@ -223,8 +223,8 @@
 	charger@6b {
 		compatible = "ti,sgm41512-charger", "ti,bq25601d", "ti,bq25601";
 		reg = <0x6b>;
-		status = "okay";
-		charger_name = "SGM41512";
+		status = "disabled";
+		charger_name = "primary_chg";
 		ti,watchdog-timeout-ms = <0>;
 		interrupt-parent = <&pio>;
 		interrupts = <20 IRQ_TYPE_EDGE_FALLING 20 0>;
@@ -239,6 +239,8 @@
 		status = "okay";
 		interrupt-parent = <&pio>;
 		interrupts = <20 IRQ_TYPE_EDGE_FALLING 20 0>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&sgm41512_int_default>;
 		ti,bq2589x,usb-vlim = <4400>;
 		ti,bq2589x,precharge-current = <256>;
 		ti,bq2589x,termination-current = <250>;
@@ -558,4 +560,8 @@
 		eng-menu = "-1,-1";
 		chip-name = "S_gsl6150";
 	};
+};
+
+&mt6370 {
+	status = "disabled";
 };
