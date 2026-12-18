@@ -313,6 +313,15 @@ config CHARGER_BQ25601
 	  It depends on
 	  the config MTK_CHARGER.
 
+config CHARGER_SGM41512
+	tristate "SGM41512 battery charger driver"
+	depends on I2C
+	depends on GPIOLIB || COMPILE_TEST
+	select REGMAP_I2C
+	help
+	  This adds support for charger IC SGM41512.
+	  Say Y to include support for SGM41512 charger IC Battery Charger.
+
 config CHARGER_SGM41516D
     tristate "CHARGER_SGM41516D"
     #depends on MTK_CHARGER
