@@ -694,9 +694,9 @@ static int ilitek_tdd_fw_hex_open(u8 op, u8 *pfw)
 
 	switch (op) {
 	case REQUEST_FIRMWARE:
-		if (request_firmware(&fw, ilits->md_fw_rq_path, ilits->dev) < 0) {
+		if (firmware_request_nowarn(&fw, ilits->md_fw_rq_path, ilits->dev) < 0) {
 			ILI_ERR("Request firmware failed, try again\n");
-			if (request_firmware(&fw, ilits->md_fw_rq_path, ilits->dev) < 0) {
+			if (firmware_request_nowarn(&fw, ilits->md_fw_rq_path, ilits->dev) < 0) {
 				ILI_ERR("Request firmware failed after retry\n");
 				ret = -1;
 				goto out;
