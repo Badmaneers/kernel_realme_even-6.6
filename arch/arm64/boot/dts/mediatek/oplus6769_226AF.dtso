@@ -12,3 +12,17 @@
 #include <dt-bindings/input/input.h>
 
 #include "realme-even.dtsi"
+
+&i2c7 {
+	bq2589x@6a {
+		status = "disabled";
+	};
+
+	rt9471@53 {
+		status = "disabled";
+	};
+
+	charger@6b {
+		status = "okay";
+	};
+};
