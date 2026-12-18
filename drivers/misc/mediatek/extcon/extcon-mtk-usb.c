@@ -172,36 +172,55 @@ static int mtk_usb_extcon_psy_notifier(struct notifier_block *nb,
 	return NOTIFY_DONE;
 }
 
+static int mtk_usb_extcon_psy_get(struct mtk_extcon_info *extcon)
+{
+	struct device *dev = extcon->dev;
+
+	if (!of_property_read_bool(dev->of_node, "charger"))
+		return -EINVAL;
+
+	extcon->usb_psy = devm_power_supply_get_by_phandle(dev, "charger");
+	if (!IS_ERR_OR_NULL(extcon->usb_psy))
+		return 0;
+
+	/* try to get by name */
+	extcon->usb_psy = power_supply_get_by_name("primary_chg");
+	if (!IS_ERR_OR_NULL(extcon->usb_psy))
+		return 0;
+
+#if IS_ENABLED(CONFIG_OPLUS_CHG)
+	extcon->usb_psy = power_supply_get_by_name("usb");
+	if (!IS_ERR_OR_NULL(extcon->usb_psy))
+		return 0;
+
+	extcon->usb_psy = NULL;
+	return -EPROBE_DEFER;
+#else
+	extcon->usb_psy = NULL;
+	dev_err(dev, "fail to get usb_psy\n");
+	return -EINVAL;
+#endif
+}
+
 static int mtk_usb_extcon_psy_init(struct mtk_extcon_info *extcon)
 {
 	int ret = 0;
 	struct device *dev = extcon->dev;
 
-	if (!of_property_read_bool(dev->of_node, "charger")) {
-		ret = -EINVAL;
-		goto fail;
-	}
-
-	extcon->usb_psy = devm_power_supply_get_by_phandle(dev, "charger");
-	if (IS_ERR_OR_NULL(extcon->usb_psy)) {
-		/* try to get by name */
-		extcon->usb_psy = power_supply_get_by_name("primary_chg");
-		if (IS_ERR_OR_NULL(extcon->usb_psy)) {
-			dev_err(dev, "fail to get usb_psy\n");
-			extcon->usb_psy = NULL;
-			ret = -EINVAL;
-			goto fail;
-		}
-	}
+	if (!extcon->usb_psy)
+		return -EINVAL;
 
 	INIT_DELAYED_WORK(&extcon->wq_psy, mtk_usb_extcon_psy_detector);
 
 	extcon->psy_nb.notifier_call = mtk_usb_extcon_psy_notifier;
 	ret = power_supply_reg_notifier(&extcon->psy_nb);
-	if (ret)
+	if (ret) {
 		dev_err(dev, "fail to register notifer\n");
-fail:
-	return ret;
+		return ret;
+	}
+
+	queue_delayed_work(system_power_efficient_wq, &extcon->wq_psy, 0);
+	return 0;
 }
 
 static int mtk_usb_extcon_set_vbus(struct mtk_extcon_info *extcon,
@@ -711,6 +730,10 @@ static int mtk_usb_extcon_probe(struct platform_device *pdev)
 		return -ENOMEM;
 
 	extcon->dev = dev;
+
+	ret = mtk_usb_extcon_psy_get(extcon);
+	if (ret == -EPROBE_DEFER)
+		return ret;
 
 	/* extcon */
 	extcon->edev = devm_extcon_dev_allocate(dev, usb_extcon_cable);
