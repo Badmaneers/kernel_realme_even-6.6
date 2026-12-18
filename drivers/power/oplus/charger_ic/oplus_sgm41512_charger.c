@@ -2536,7 +2536,9 @@ static int sgm41512_driver_probe(struct i2c_client *client, const struct i2c_dev
 	chip->client = client;
 	chip->dev = &client->dev;
 	chip->chg_props.alias_name = "sgm41512_chg";
-	chip->chg_dev_name = "primary_chg";
+	if (of_property_read_string(chip->dev->of_node, "charger_name",
+					&chip->chg_dev_name) < 0)
+		chip->chg_dev_name = "primary_chg";
 	chip->pwr_gd = 0;
 	chip->before_suspend_icl = 0;
 

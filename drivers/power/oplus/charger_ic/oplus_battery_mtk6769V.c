@@ -5726,6 +5726,7 @@ static enum power_supply_property mt_ac_properties[] = {
 };
 
 static enum power_supply_property mt_usb_properties[] = {
+	POWER_SUPPLY_PROP_TYPE,
 	POWER_SUPPLY_PROP_ONLINE,
 	POWER_SUPPLY_PROP_CURRENT_MAX,
 	POWER_SUPPLY_PROP_VOLTAGE_MAX,

@@ -1671,6 +1671,12 @@ static int bq2589x_register_interrupt(struct device_node *np, struct bq2589x *bq
 	int ret = 0;
 
 	bq->irq = irq_of_parse_and_map(np, 0);
+	if (!bq->irq && bq->client)
+		bq->irq = bq->client->irq;
+	if (!bq->irq) {
+		chg_err("no irq mapped for %s\n", bq->eint_name);
+		return -EINVAL;
+	}
 
 	ret = devm_request_threaded_irq(bq->dev, bq->irq, NULL,
 					bq2589x_irq_handler,
@@ -1840,8 +1846,15 @@ static bool bq2589x_is_usb(struct bq2589x *bq)
 static void determine_initial_status(struct bq2589x *bq)
 {
 	enum power_supply_type type = POWER_SUPPLY_TYPE_UNKNOWN;
-	if (bq2589x_is_hvdcp(bq)) {
+	u8 reg_val = 0;
+
+	if (bq2589x_read_byte(bq, BQ2589X_REG_0B, &reg_val) == 0)
+		bq->power_good = !!(reg_val & BQ2589X_PG_STAT_MASK);
+
+	if (bq->power_good || bq2589x_is_hvdcp(bq)) {
 		bq2589x_get_charger_type(bq, &type);
+		if (type == POWER_SUPPLY_TYPE_USB || type == POWER_SUPPLY_TYPE_USB_CDP)
+			bq->usb_connect_start = true;
 		bq2589x_inform_charger_type(bq);
 	}
 }
@@ -2966,6 +2979,9 @@ int oplus_bq2589x_get_charger_type(void)
 	}
 
 	bq2589x_get_charger_type(g_bq, &type);
+	if (type == POWER_SUPPLY_TYPE_UNKNOWN && g_bq->power_good &&
+	    pre_chg_type != POWER_SUPPLY_TYPE_UNKNOWN)
+		g_bq->oplus_chg_type = pre_chg_type;
 	if ((g_bq->oplus_chg_type == POWER_SUPPLY_TYPE_USB ||
 	     g_bq->oplus_chg_type == POWER_SUPPLY_TYPE_UNKNOWN) &&
 	    (oplus_even_pd_get_type() != PD_INACTIVE ||
@@ -3059,12 +3075,16 @@ int oplus_bq2589x_check_cc_mode(void)
 
 bool oplus_bq2589x_check_chrdet_status(void)
 {
-	if(!g_bq)
-		return 0;
+	u8 reg_val = 0;
 
-	if (oplus_voocphy_get_fastchg_commu_ing()) {
+	if (!g_bq)
+		return false;
+
+	if (oplus_voocphy_get_fastchg_commu_ing())
 		return true;
-	}
+
+	if (bq2589x_read_byte(g_bq, BQ2589X_REG_0B, &reg_val) == 0)
+		g_bq->power_good = !!(reg_val & BQ2589X_PG_STAT_MASK);
 
 	return g_bq->power_good;
 }
@@ -3989,7 +4009,11 @@ static int bq2589x_charger_probe(struct i2c_client *client,
 		goto err_device_register;
 	}
 
-	bq2589x_register_interrupt(node, bq);
+	ret = bq2589x_register_interrupt(node, bq);
+	if (ret < 0) {
+		chg_err("failed to register interrupt. err: %d\n", ret);
+		goto err_sysfs_create;
+	}
 
 	ret = sysfs_create_group(&bq->dev->kobj, &bq2589x_attr_group);
 	if (ret) {
