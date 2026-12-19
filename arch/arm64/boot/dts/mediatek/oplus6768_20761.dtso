@@ -870,6 +870,12 @@
 		si,sia81xx-dev = <&local_lbl_63>;
 	};
 
+	bq2589x@6a {
+		ti,bq2589x,boost-current = <1200>;
+		ti,bq2589x,boost-voltage = <5000>;
+		ti,bq2589x,termination-current = <250>;
+	};
+
 	charger@6b {
 		status = "disabled";
 	};
