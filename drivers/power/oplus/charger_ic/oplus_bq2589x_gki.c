@@ -391,6 +391,9 @@ static int g_bq2589x_read_reg(struct bq2589x *bq, u8 reg, u8 *data)
 	s32 ret;
 	int retry = RETRY_CNT;
 
+	if (!bq || !bq->client)
+		return -EINVAL;
+
 	ret = i2c_smbus_read_byte_data(bq->client, reg);
 
 	if (ret < 0) {
@@ -419,6 +422,9 @@ static int g_bq2589x_write_reg(struct bq2589x *bq, int reg, u8 val)
 {
 	s32 ret;
 	int retry_cnt = RETRY_CNT;
+
+	if (!bq || !bq->client)
+		return -EINVAL;
 
 	ret = i2c_smbus_write_byte_data(bq->client, reg, val);
 
@@ -3077,7 +3083,7 @@ bool oplus_bq2589x_check_chrdet_status(void)
 {
 	u8 reg_val = 0;
 
-	if (!g_bq)
+	if (!g_bq || !g_bq->client)
 		return false;
 
 	if (oplus_voocphy_get_fastchg_commu_ing())
