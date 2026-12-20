@@ -20,8 +20,6 @@ export BUILD_RULE ?= OOT
 export MTK_PLATFORM_VERSION ?= $(word 4,$(subst ",,$(CONFIG_MTK_GPU_VERSION)))
 
 export CONFIG_MALI_MEMORY_GROUP_MANAGER := y
-export CONFIG_MALI_PROTECTED_MEMORY_ALLOCATOR := y
-export CONFIG_DMA_SHARED_BUFFER_TEST_EXPORTER := y
 
 ifneq ($(word 3,$(MTK_GPU_VERSION)),)
     obj-y += mali-$(word 3,$(MTK_GPU_VERSION))/drivers/gpu/arm/midgard/
