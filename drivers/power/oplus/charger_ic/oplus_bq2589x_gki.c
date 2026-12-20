@@ -3999,8 +3999,9 @@ static int bq2589x_charger_probe(struct i2c_client *client,
 	}
 
 	ret = bq2589x_register_interrupt(node, bq);
-	if (ret < 0)
+	if (ret < 0) {
 		chg_err("failed to register interrupt (%d), relying on REG_0B polling\n", ret);
+	}
 
 	ret = sysfs_create_group(&bq->dev->kobj, &bq2589x_attr_group);
 	if (ret) {
