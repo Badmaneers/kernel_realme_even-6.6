@@ -903,22 +903,20 @@
 		reg = <0x58>;
 		si,sia81xx-dev = <&local_lbl_64>;
 	};
-};
-
-&i2c5 {
 
 	bq2589x@6a {
-		compatible = "ti,bq25890h";
+		compatible = "sy6970";
 		reg = <0x6a>;
 		interrupt-parent = <&pio>;
-		interrupts = <0x5a 0x02 0x5a 0x00>;
-		ti,bq2589x,usb-vlim = <0x1130>;
-		ti,bq2589x,precharge-current = <0x100>;
-		ti,bq2589x,termination-current = <0xfa>;
+		interrupts = <0x14 0x02 0x14 0x00>;
+		ti,bq2589x,usb-vlim = <4400>;
+		ti,bq2589x,precharge-current = <256>;
+		ti,bq2589x,boost-current = <1200>;
+		ti,bq2589x,boost-voltage = <5100>;
+		ti,bq2589x,termination-current = <320>;
 		ti,bq2589x,charge-detect-enable;
 		charger_name = "primary_chg";
-		eint_name = "bq2589x";
-		status = "disabled";
+		status = "okay";
 	};
 };
 
