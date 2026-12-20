@@ -207,7 +207,7 @@
 		ilitek,reset-gpio = <&pio 23 GPIO_ACTIVE_HIGH>;
 		ilitek,irq-gpio = <&pio 1 GPIO_ACTIVE_HIGH>;
 		interrupt-parent = <&pio>;
-		interrupts = <1 IRQ_TYPE_EDGE_FALLING>;
+		interrupts = <1 IRQ_TYPE_EDGE_FALLING 1 0>;
 		novatek,swrst-n8-addr = <0x03F0FE>;
 		novatek,spi-rd-fast-addr = <0x03F310>;
 	};
