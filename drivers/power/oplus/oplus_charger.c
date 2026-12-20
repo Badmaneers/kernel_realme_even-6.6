@@ -706,6 +706,9 @@ int oplus_usb_get_property(struct power_supply *psy, enum power_supply_property 
 	case POWER_SUPPLY_PROP_ONLINE:
 		val->intval = chip->usb_online;
 		break;
+	case POWER_SUPPLY_PROP_TYPE:
+		val->intval = chip->usb_psd.type;
+		break;
 	default:
 		pr_err("get prop %d is not supported in usb\n", psp);
 		ret = -EINVAL;
