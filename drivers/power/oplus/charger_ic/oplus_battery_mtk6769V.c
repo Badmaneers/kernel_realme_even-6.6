@@ -6389,28 +6389,28 @@ void oplus_set_typec_cc_open(void)
 	}
 }
 
-void oplus_mt_power_off(void) /* to-do */
+void oplus_mt_power_off(void)
 {
-	struct tcpc_device *tcpc_dev = NULL;
+	struct tcpc_device *tcpc_dev;
 
 	if (!g_oplus_chip) {
-		printk(KERN_ERR "[OPLUS_CHG][%s]: oplus_chip not ready!\n", __func__);
+		pr_err("[OPLUS_CHG][%s]: oplus_chip not ready!\n", __func__);
 		return;
 	}
 
-	if (g_oplus_chip->ac_online != true) {
-		if (tcpc_dev == NULL) {
-			tcpc_dev = tcpc_dev_get_by_name("type_c_port0");
-		}
-		if (tcpc_dev) {
-			if (!(tcpc_dev->pd_wait_hard_reset_complete)) {
-					/*&& !oplus_mt_get_vbus_status()) {*/  /* to-do */
-				kernel_power_off();
-			}
-		}
-	} else {
-		printk(KERN_ERR "[OPLUS_CHG][%s]: ac_online is true, return!\n", __func__);
+	if (g_oplus_chip->ac_online == true) {
+		pr_info("[OPLUS_CHG][%s]: ac_online is true, skip power off\n", __func__);
+		return;
 	}
+
+	tcpc_dev = tcpc_dev_get_by_name("type_c_port0");
+	if (tcpc_dev && tcpc_dev->pd_wait_hard_reset_complete) {
+		pr_info("[OPLUS_CHG][%s]: PD hard reset in progress, skip power off\n", __func__);
+		return;
+	}
+
+	pr_info("[OPLUS_CHG][%s]: Triggering kernel power off for KPOC\n", __func__);
+	kernel_power_off();
 }
 
 struct oplus_chg_operations  oplus_chg_default_ops = {

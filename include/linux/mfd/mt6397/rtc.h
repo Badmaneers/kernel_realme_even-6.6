@@ -29,6 +29,7 @@
 #define RTC_POWERKEY2          0x002a
 #define RTC_PROT               0x0034
 #define RTC_CON                0x003c
+#define RTC_CON_F32KOB         BIT(5)
 #define RTC_WRTGR_MT6357       0x003a
 #define RTC_WRTGR_MT6358       0x003a
 #define RTC_WRTGR_MT6359P      0x003a
@@ -82,9 +83,15 @@
 
 #define RTC_PDN1               0x002c
 #define RTC_PDN1_PWRON_TIME    BIT(7)
+#define RTC_PDN1_GPIO_USER_MASK    (0x3 << 1)
+#define RTC_PDN1_GPIO_USER_WIFI    BIT(1)
 
 #define RTC_PDN2               0x002e
 #define RTC_PDN2_PWRON_ALARM   BIT(4)
+
+/* PMIC PPCCTL0 register for power hold (MT6358/MT6357) */
+#define MT6358_PPCCTL0         0x0a08
+#define MT6358_PPCCTL0_PWRHOLD BIT(0)
 
 #define RTC_SPAR0              0x0030
 

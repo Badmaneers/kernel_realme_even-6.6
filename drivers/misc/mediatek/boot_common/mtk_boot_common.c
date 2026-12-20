@@ -181,6 +181,16 @@ static ssize_t boot_store(struct kobject *kobj, struct attribute *a,
 	return count;
 }
 
+/* boot attribute */
+static struct attribute boot_mode_attr = { BOOT_MODE_SYSFS_ATTR, 0644 };
+static struct attribute boot_type_attr = { BOOT_TYPE_SYSFS_ATTR, 0644 };
+
+static struct attribute *boot_attrs[] = {
+	&boot_mode_attr,
+	&boot_type_attr,
+	NULL
+};
+
 /* boot object */
 static struct kobject boot_kobj;
 static const struct sysfs_ops boot_sysfs_ops = {
@@ -191,6 +201,10 @@ static const struct sysfs_ops boot_sysfs_ops = {
 /* boot mode and type */
 static struct kobj_type boot_ktype = {
 	.sysfs_ops = &boot_sysfs_ops,
+	.default_groups = (const struct attribute_group *[]){
+		&(struct attribute_group){ .attrs = boot_attrs },
+		NULL
+	},
 };
 
 /* boot device node */

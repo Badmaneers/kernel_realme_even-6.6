@@ -18,6 +18,7 @@
 #include <linux/nvmem-provider.h>
 #include <linux/sched_clock.h>
 #include <linux/sched/clock.h>
+#include <linux/of.h>
 
 #ifdef SUPPORT_PWR_OFF_ALARM
 #include <linux/notifier.h>
@@ -42,9 +43,14 @@
 /*debug information*/
 static int rtc_show_time;
 static int rtc_show_alarm = 1;
+static int alarm1m15s = 1;
 module_param(rtc_show_time, int, 0644);
 module_param(rtc_show_alarm, int, 0644);
+module_param(alarm1m15s, int, 0644);
 static int mtk_rtc_write_trigger(struct mt6397_rtc *rtc);
+static void mtk_rtc_power_off(void);
+static int mtk_rtc_do_power_off(struct mt6397_rtc *rtc);
+static struct mt6397_rtc *mtk_rtc_global;
 static struct rtc_wkalrm p_alm;
 static u16 rtc_pwron_reg[RTC_OFFSET_COUNT][3] = {
 	{RTC_PWRON_SEC, RTC_PWRON_SEC_MASK, RTC_PWRON_SEC_SHIFT},
@@ -1179,6 +1185,14 @@ static int mtk_rtc_probe(struct platform_device *pdev)
 		rtc->data->eosc_cali_version == EOSC_CALI_MT6358_SERIES)
 		rtc_lpsd_restore_al_mask(&pdev->dev);
 #endif
+
+	mtk_rtc_global = rtc;
+	if (!pm_power_off &&
+	    of_property_read_bool(pdev->dev.of_node, "apply-lpsd-solution")) {
+		pm_power_off = mtk_rtc_power_off;
+		pr_notice("%s: pm_power_off registered for MT6358 PMIC\n", __func__);
+	}
+
 	return devm_rtc_register_device(rtc->rtc_dev);
 }
 
@@ -1247,6 +1261,120 @@ static void mtk_rtc_disable_2sec_reboot(struct device *dev)
 		ret = mtk_rtc_write_trigger(rtc);
 }
 #endif
+
+static void mtk_rtc_power_off(void)
+{
+	struct mt6397_rtc *rtc = mtk_rtc_global;
+
+	if (!rtc) {
+		pr_err("%s: RTC not initialized\n", __func__);
+		return;
+	}
+
+	pr_notice("%s: MT6358 PMIC power off via pm_power_off\n", __func__);
+	mtk_rtc_do_power_off(rtc);
+}
+
+static int mtk_rtc_do_power_off(struct mt6397_rtc *rtc)
+{
+	u32 pdn1 = 0, con = 0, bbpu = 0, ppcctl0 = 0;
+	int ret;
+
+	/* Check GPIO users in RTC_PDN1 */
+	ret = regmap_read(rtc->regmap, rtc->addr_base + RTC_PDN1, &pdn1);
+	if (ret < 0) {
+		pr_err("%s: failed to read RTC_PDN1\n", __func__);
+		return ret;
+	}
+
+	/* Disable 32K export if no RTC_GPIO users */
+	if (!(pdn1 & RTC_PDN1_GPIO_USER_MASK)) {
+		ret = regmap_read(rtc->regmap, rtc->addr_base + RTC_CON, &con);
+		if (ret < 0) {
+			pr_err("%s: failed to read RTC_CON\n", __func__);
+			return ret;
+		}
+		con |= RTC_CON_F32KOB;
+		ret = regmap_write(rtc->regmap, rtc->addr_base + RTC_CON, con);
+		if (ret < 0) {
+			pr_err("%s: failed to write RTC_CON\n", __func__);
+			return ret;
+		}
+		ret = mtk_rtc_write_trigger(rtc);
+		if (ret < 0)
+			return ret;
+	}
+
+	/* LPSD sequence: clear BBPU, set PWREN, CLR */
+	bbpu = RTC_BBPU_KEY | RTC_BBPU_CLR | RTC_BBPU_PWREN;
+	ret = regmap_write(rtc->regmap, rtc->addr_base + RTC_BBPU, bbpu);
+	if (ret < 0)
+		return ret;
+	ret = mtk_rtc_write_trigger(rtc);
+	if (ret < 0)
+		return ret;
+
+	/* Mask DOW */
+	ret = regmap_write(rtc->regmap, rtc->addr_base + RTC_AL_MASK, RTC_AL_MASK_DOW);
+	if (ret < 0)
+		return ret;
+	ret = mtk_rtc_write_trigger(rtc);
+	if (ret < 0)
+		return ret;
+
+#ifdef SUPPORT_EOSC_CALI
+	mtk_rtc_spar_alarm_clear_wait(rtc->rtc_dev->dev.parent);
+#endif
+
+	ret = mtk_rtc_reload(rtc);
+	if (ret < 0)
+		return ret;
+
+#ifdef SUPPORT_PWR_OFF_ALARM
+	if (alarm1m15s == 1) {
+		struct rtc_time rtc_time_now = { 0 };
+		struct rtc_time rtc_time_alarm = { 0 };
+		ktime_t ktime_now, ktime_alarm;
+
+		if (mtk_rtc_is_pwron_alarm(rtc, &rtc_time_now, &rtc_time_alarm)) {
+			rtc_time_now.tm_year += RTC_MIN_YEAR_OFFSET;
+			rtc_time_now.tm_mon--;
+			rtc_time_alarm.tm_year += RTC_MIN_YEAR_OFFSET;
+			rtc_time_alarm.tm_mon--;
+
+			ktime_now = rtc_tm_to_ktime(rtc_time_now);
+			ktime_alarm = rtc_tm_to_ktime(rtc_time_alarm);
+
+			if (ktime_after(ktime_alarm, ktime_now)) {
+				ktime_alarm = ktime_sub_ms(ktime_alarm, MSEC_PER_SEC * 60);
+				if (!ktime_after(ktime_alarm, ktime_now))
+					ktime_alarm = ktime_add_ms(ktime_now, MSEC_PER_SEC * 15);
+				rtc_time_alarm = rtc_ktime_to_tm(ktime_alarm);
+				rtc_time_alarm.tm_year -= RTC_MIN_YEAR_OFFSET;
+				rtc_time_alarm.tm_mon++;
+				mtk_rtc_set_pwron_time(rtc, &rtc_time_alarm);
+				mtk_rtc_restore_alarm(rtc, &rtc_time_alarm);
+			}
+		}
+	}
+#endif
+
+	/* Clear PMIC PWRHOLD (PPCCTL0 bit 0) to power off the PMIC */
+	ret = regmap_read(rtc->regmap, MT6358_PPCCTL0, &ppcctl0);
+	if (ret < 0) {
+		pr_err("%s: failed to read PPCCTL0\n", __func__);
+		return ret;
+	}
+	ppcctl0 &= ~MT6358_PPCCTL0_PWRHOLD;
+	ret = regmap_write(rtc->regmap, MT6358_PPCCTL0, ppcctl0);
+	if (ret < 0) {
+		pr_err("%s: failed to write PPCCTL0\n", __func__);
+		return ret;
+	}
+
+	pr_notice("%s: PMIC power hold released\n", __func__);
+	return 0;
+}
 
 static void mtk_rtc_shutdown(struct platform_device *pdev)
 {
