@@ -43,6 +43,38 @@
 		};
 	};
 
+	dischg_disable: dischg_disable {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO166__FUNC_GPIO166>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	dischg_enable: dischg_enable {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO166__FUNC_GPIO166>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	charger_gpio_as_output_low: charger_gpio_as_output_low {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO97__FUNC_GPIO97>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	charger_gpio_as_output_high: charger_gpio_as_output_high {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO97__FUNC_GPIO97>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
 	flashlights_even_pins_default: default {
 	};
 
@@ -300,7 +332,6 @@
 
 &charger {
 	max_charger_voltage = <9900000>;
-	qcom,tbatt_pdqc_to_5v_thr = <420>;
 	qcom,tbatt_pdqc_to_9v_thr = <400>;
 	qcom,input_current_charger_ma = <2000>;
 	qcom,qc_input_current_charger_ma = <2000>;
@@ -446,6 +477,14 @@
 	qcom,step2_time = <600>;
 	qcom,step2_current_ma = <3100>;
 	qcom,step3_current_ma = <2700>;
+
+	qcom,dischg-gpio = <&pio 166 0x00>;
+	pinctrl-names = "dischg_disable", "dischg_enable",
+			"charger_gpio_as_output_low", "charger_gpio_as_output_high";
+	pinctrl-0 = <&dischg_disable>;
+	pinctrl-1 = <&dischg_enable>;
+	pinctrl-2 = <&charger_gpio_as_output_low>;
+	pinctrl-3 = <&charger_gpio_as_output_high>;
 
 	io-channels = <&auxadc 3>, <&auxadc 4>;
 	io-channel-names = "usbtemp-ch3", "usbtemp-ch4";
