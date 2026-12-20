@@ -580,27 +580,6 @@
 
 &pio {
 
-	local_lbl_44: dischg_disable {
-
-		pins_cmd_dat {
-			pinmux = <0xa600>;
-			slew-rate = <0x01>;
-			output-low;
-		};
-	};
-
-	local_lbl_45: dischg_enable {
-
-		pins_cmd_dat {
-			pinmux = <0xa600>;
-			slew-rate = <0x01>;
-			output-high;
-		};
-	};
-};
-
-&pio {
-
 	local_lbl_46: consys_default {
 	};
 
@@ -1696,6 +1675,15 @@
 			output-high;
 		};
 	};
+};
+
+&charger {
+	qcom,tbatt_pdqc_to_5v_thr = <420>;
+	qcom,dual_charger_support = <1>;
+	qcom,slave_pct = <30>;
+	qcom,slave_chg_enable_ma = <1000>;
+	qcom,slave_chg_disable_ma = <300>;
+	max_dmivr_charger_current = <1400000>;
 };
 
 
