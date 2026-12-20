@@ -24,5 +24,12 @@
 
 	charger@6b {
 		status = "okay";
+		ti,sgm41512,enable-term;
+		ti,sgm41512,charge-voltage = <4400>;
+		ti,sgm41512,charge-current = <3000>;
+		ti,sgm41512,input-current-limit = <3000>;
+		ti,sgm41512,input-voltage-limit = <4500>;
+		ti,sgm41512,vbatlow-volt = <3500>;
+		ti,sgm41512,term-current = <1000>;
 	};
 };

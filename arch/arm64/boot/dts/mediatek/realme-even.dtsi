@@ -243,7 +243,9 @@
 		pinctrl-0 = <&sgm41512_int_default>;
 		ti,bq2589x,usb-vlim = <4400>;
 		ti,bq2589x,precharge-current = <256>;
-		ti,bq2589x,termination-current = <250>;
+		ti,bq2589x,boost-current = <1200>;
+		ti,bq2589x,boost-voltage = <5100>;
+		ti,bq2589x,termination-current = <320>;
 		ti,bq2589x,charge-detect-enable;
 		charger_name = "primary_chg";
 	};
@@ -253,17 +255,32 @@
 		reg = <0x53>;
 		status = "okay";
 		rt,intr_gpio = <&pio 7 0x0>;
+		rt,intr_gpio_num = <7>;
 		charger_name = "secondary_chg";
 		chg_alias_name = "rt9471_chg";
-		rm-dev-addr = /bits/ 8 <0x53>;
+		rm-slave-addr = /bits/ 8 <0x53>;
 		rm-name = "rt9471";
+		interrupt-names = "wdt", "chg_mivr", "vbus_gd",
+				  "bc12_done", "detach", "vac_ov",
+				  "otg_fault", "chg_rdy", "chg_done",
+				  "aicc_done", "pe_done", "chg_tout",
+				  "rechg", "chg_batov";
 		vac_ovp = <14000000>;
 		mivr = <4400000>;
 		aicr = <500000>;
 		cv = <4350000>;
 		ichg = <1000000>;
 		ieoc = <200000>;
+		safe-tmr = <10>;
+		wdt = <40>;
+		mivr-track = <0>;
+		en_safe_tmr;
+		en_te;
+		/* en_jeita; */
+		/* ceb_invert; */
+		/* dis_i2c_tout; */
 		en_qon_rst;
+		/* auto_aicr; */
 	};
 
 	sia81xx_i2c_L: sia81xx_i2c@L {
