@@ -547,27 +547,47 @@
 	qcom,slave_pct = <30>;
 	qcom,slave_chg_enable_ma = <1000>;
 	qcom,slave_chg_disable_ma = <300>;
-};
 
-&pio {
+	max_dmivr_charger_current = <1400000>;
 
-	local_lbl_43: dischg_disable {
+	qcom,temp_little_cold_fastchg_current_ma_high = <2200>;
+	qcom,temp_little_cold_fastchg_current_ma_low = <1650>;
+	qcom,temp_little_cold_fastchg_current_ma = <2000>;
+	qcom,qc_temp_little_cold_fastchg_current_ma_high = <2750>;
+	qcom,qc_temp_little_cold_fastchg_current_ma_low = <1650>;
 
-		pins_cmd_dat {
-			pinmux = <0xa600>;
-			slew-rate = <0x01>;
-			output-low;
-		};
-	};
+	qcom,temp_cool_fastchg_current_ma_high = <2200>;
+	qcom,temp_cool_fastchg_current_ma_low = <2100>;
+	qcom,qc_temp_cool_fastchg_current_ma_high = <2750>;
+	qcom,qc_temp_cool_fastchg_current_ma_low = <2750>;
 
-	local_lbl_44: dischg_enable {
+	qcom,temp_little_cool_fastchg_current_ma = <2200>;
+	qcom,temp_little_cool_fastchg_current_ma_high = <2200>;
+	qcom,temp_little_cool_fastchg_current_ma_low = <2200>;
+	qcom,qc_temp_little_cool_fastchg_current_ma = <3400>;
 
-		pins_cmd_dat {
-			pinmux = <0xa600>;
-			slew-rate = <0x01>;
-			output-high;
-		};
-	};
+	qcom,temp_normal_fastchg_current_ma = <2200>;
+	qcom,pd_temp_normal_fastchg_current_ma = <3000>;
+	qcom,qc_temp_normal_fastchg_current_ma = <3000>;
+
+	qcom,temp_warm_fastchg_current_ma = <1350>;
+	qcom,qc_temp_warm_fastchg_current_ma = <1650>;
+
+	qcom,normal_phase1_bat_decidegc = <160>;
+	qcom,temp_normal_phase1_fastchg_current_ma = <3000>;
+	qcom,normal_phase2_bat_decidegc = <220>;
+	qcom,temp_normal_phase2_fastchg_current_ma_high = <3400>;
+	qcom,temp_normal_phase2_fastchg_current_ma_low = <3100>;
+	qcom,normal_phase3_bat_decidegc = <340>;
+	qcom,temp_normal_phase3_fastchg_current_ma_high = <3000>;
+	qcom,temp_normal_phase3_fastchg_current_ma_low = <3000>;
+	qcom,normal_phase4_bat_decidegc = <370>;
+	qcom,temp_normal_phase4_fastchg_current_ma_high = <2200>;
+	qcom,temp_normal_phase4_fastchg_current_ma_low = <2200>;
+	qcom,normal_phase5_bat_decidegc = <400>;
+	qcom,temp_normal_phase5_fastchg_current_ma = <2050>;
+	qcom,normal_phase6_bat_decidegc = <420>;
+	qcom,temp_normal_phase6_fastchg_current_ma = <1650>;
 };
 
 &pio {
