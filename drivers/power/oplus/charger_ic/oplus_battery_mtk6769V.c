@@ -6685,18 +6685,18 @@ static int oplus_charger_probe(struct platform_device *pdev)
 		if(oplus_chip->is_double_charger_support) {
 			switch(charger_ic__det_flag) {
 			case ((1 << BQ2591X) | (1 << BQ2589X)):
-				/*oplus_chip->chg_ops = &oplus_chg_bq2589x_ops;
-				oplus_chip->sub_chg_ops = &oplus_chg_bq2591x_ops; */
+				oplus_chip->chg_ops = &oplus_chg_default_ops;
+				oplus_chip->sub_chg_ops = &oplus_chg_default_ops;
 				chg_err("BQ2591X ,BQ2589X charger IC currently not supported\n");
 				break;
 			case ((1 << BQ2589X) | (1 << RT9471D)):
-				/*oplus_chip->chg_ops = &oplus_chg_bq2589x_ops;
-				oplus_chip->sub_chg_ops = &oplus_chg_rt9471_ops;*/
-				chg_err("BQ2589X ,RT9471D charger IC currently not supported\n");
+				oplus_chip->chg_ops = &oplus_chg_bq2589x_ops;
+				oplus_chip->sub_chg_ops = &oplus_chg_rt9471_ops;
+				chg_err("charger IC match successful\n");
 				break;
 			case ((1 << SY6974) | (1 << BQ2589X)):
-				/*oplus_chip->chg_ops = &oplus_chg_bq2589x_ops;
-				oplus_chip->sub_chg_ops = &oplus_chg_sy6974_ops;*/
+				oplus_chip->chg_ops = &oplus_chg_default_ops;
+				oplus_chip->sub_chg_ops = &oplus_chg_default_ops;
 				chg_err("SY6974 ,BQ2589X charger IC currently not supported\n");
 				break;
 			default:
