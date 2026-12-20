@@ -33,3 +33,33 @@
 		ti,sgm41512,term-current = <1000>;
 	};
 };
+
+&pio {
+	charger_gpio33_as_output_low: charger_gpio33_as_output_low {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO33__FUNC_GPIO33>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	charger_gpio33_as_output_high: charger_gpio33_as_output_high {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO33__FUNC_GPIO33>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+};
+
+&charger {
+	io-channels = <&auxadc 0>, <&auxadc 2>;
+	qcom,chargerid_switch-gpio = <&pio 33 0x00>;
+	qcom,usb_ntc_pullup = <100000>;
+	pinctrl-names = "dischg_disable", "dischg_enable",
+			"charger_gpio_as_output_low", "charger_gpio_as_output_high";
+	pinctrl-0 = <&dischg_disable>;
+	pinctrl-1 = <&dischg_enable>;
+	pinctrl-2 = <&charger_gpio33_as_output_low>;
+	pinctrl-3 = <&charger_gpio33_as_output_high>;
+};
