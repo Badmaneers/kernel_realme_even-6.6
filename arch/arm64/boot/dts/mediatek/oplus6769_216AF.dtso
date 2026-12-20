@@ -693,27 +693,6 @@
 	audio_compatible = <0x01>;
 };
 
-&pio {
-
-	local_lbl_53: dischg_disable {
-
-		pins_cmd_dat {
-			pinmux = <0xa600>;
-			slew-rate = <0x01>;
-			output-low;
-		};
-	};
-
-	local_lbl_54: dischg_enable {
-
-		pins_cmd_dat {
-			pinmux = <0xa600>;
-			slew-rate = <0x01>;
-			output-high;
-		};
-	};
-};
-
 &mmc0 {
 	status = "okay";
 	host-index = <0x00>;
@@ -1652,5 +1631,17 @@
 			output-high;
 		};
 	};
+};
+
+&charger {
+	qcom,tbatt_pdqc_to_5v_thr = <420>;
+	qcom,is_even_c_prj;
+	qcom,chargerid_switch-gpio = <&pio 97 0x00>;
+	qcom,usb_ntc_pullup = <100000>;
+	qcom,dual_charger_support = <1>;
+	qcom,slave_pct = <30>;
+	qcom,slave_chg_enable_ma = <1000>;
+	qcom,slave_chg_disable_ma = <300>;
+	max_dmivr_charger_current = <1400000>;
 };
 
