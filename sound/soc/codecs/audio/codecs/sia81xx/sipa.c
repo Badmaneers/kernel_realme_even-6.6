@@ -275,10 +275,15 @@ void distinguish_chip_type(sipa_dev_t *si_pa)
 			 }
 		} else {
 			if (0 != check_sipa_status(si_pa)) {
-				si_pa->chip_type = CHIP_TYPE_UNKNOWN;
-				si_pa->en_dyn_ud_pvdd = 0;
-				pr_info("[ info][%s] %s: there is no si_pa device \r\n",
-					LOG_FLAG, __func__);
+				if (CHIP_TYPE_SIA8101 == si_pa->chip_type) {
+					pr_info("[ info][%s] %s: sia8101 i2c absent, keeping OWI mode\r\n",
+						LOG_FLAG, __func__);
+				} else {
+					si_pa->chip_type = CHIP_TYPE_UNKNOWN;
+					si_pa->en_dyn_ud_pvdd = 0;
+					pr_info("[ info][%s] %s: there is no si_pa device \r\n",
+						LOG_FLAG, __func__);
+				}
 			} else {
 				ret = device_create_file(&si_pa->pdev->dev, &dev_attr_sipa_device);
 				if (ret) {
