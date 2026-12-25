@@ -87,30 +87,32 @@ static int mt_vibra_init_config(struct device *dev,
 
 static int vibr_power_set(struct reg_vibr *vibr)
 {
+	/*
+	 * MT6358 ldo_vibr only supports discrete steps (1.2, 1.3, 1.5, 1.8,
+	 * 2.0, 2.8, 3.0, 3.3V). Map vmax 1..9 onto the safe, distinct motor
+	 * voltages <= DT max_volt (3.2V) so intensity changes are real.
+	 */
+	static const unsigned int vmax_steps_uV[VMAX_MAX - VMAX_MIN + 1] = {
+		1800000, /* vmax = 1 */
+		1800000, /* vmax = 2 */
+		2000000, /* vmax = 3 */
+		2000000, /* vmax = 4 */
+		2800000, /* vmax = 5 */
+		2800000, /* vmax = 6 */
+		2800000, /* vmax = 7 */
+		3000000, /* vmax = 8 */
+		3000000, /* vmax = 9 */
+	};
 	unsigned int min_uV = vibr->vibr_conf.min_volt;
 	unsigned int max_uV = vibr->vibr_conf.max_volt;
-	unsigned int target_uV;
+	unsigned int idx = clamp(vibr->vmax, (unsigned int)VMAX_MIN,
+				 (unsigned int)VMAX_MAX) - VMAX_MIN;
+	unsigned int target_uV = vmax_steps_uV[idx];
 	int ret;
 
-	target_uV = min_uV + ((max_uV - min_uV) * (vibr->vmax - VMAX_MIN)) /
-				(VMAX_MAX - VMAX_MIN);
-
-	ret = regulator_set_voltage(vibr->vibr_conf.reg, target_uV, max_uV);
-	if (ret < 0) {
-		int count = regulator_count_voltages(vibr->vibr_conf.reg);
-		int best_uV = -1;
-		int i;
-
-		for (i = 0; i < count; i++) {
-			int v = regulator_list_voltage(vibr->vibr_conf.reg, i);
-
-			if (v >= (int)min_uV && v <= (int)max_uV && v > best_uV)
-				best_uV = v;
-		}
-		if (best_uV > 0)
-			ret = regulator_set_voltage(vibr->vibr_conf.reg,
-						    best_uV, max_uV);
-	}
+	ret = regulator_set_voltage(vibr->vibr_conf.reg, target_uV, target_uV);
+	if (ret < 0)
+		ret = regulator_set_voltage(vibr->vibr_conf.reg, min_uV, max_uV);
 	if (ret < 0)
 		pr_notice("set voltage fail, ret = %d\n", ret);
 
