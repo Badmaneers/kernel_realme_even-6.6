@@ -119,6 +119,7 @@
   devm_gpiochip_add_data_with_key
   devm_gpiod_get
   devm_gpiod_get_optional
+  devm_hwspin_lock_request_specific
   devm_ioremap
   devm_ioremap_resource
   devm_ioremap_wc
@@ -195,6 +196,7 @@
   divider_recalc_rate
   divider_round_rate_parent
   dma_alloc_attrs
+  dma_alloc_pages
   dma_async_device_register
   dma_async_tx_descriptor_init
   dma_buf_export
@@ -205,6 +207,7 @@
   dma_fence_signal
   dma_fence_wait_timeout
   dma_free_attrs
+  dma_free_pages
   dma_get_slave_channel
   dmam_alloc_attrs
   dma_map_page_attrs
@@ -743,6 +746,8 @@
   snd_soc_jack_report
   snd_soc_put_enum_double
   snd_soc_put_volsw
+  snd_soc_register_component
+  snd_soc_unregister_component
   snprintf
   sock_create_kern
   sock_release
@@ -1099,6 +1104,7 @@
   __mmap_lock_do_trace_acquire_returned
   __mmap_lock_do_trace_released
   __mmap_lock_do_trace_start_locking
+  mtree_load
   of_reserved_mem_device_init_by_idx
   __traceiter_mmap_lock_acquire_returned
   __traceiter_mmap_lock_released
@@ -1278,6 +1284,7 @@
   skb_ensure_writable
   __skb_gso_segment
   system_freezable_wq
+  timer_shutdown_sync
   unregister_inet6addr_notifier
   unregister_inetaddr_notifier
 
@@ -1866,6 +1873,7 @@
 # required by qcom_rpmh.ko
   arch_timer_read_counter
   cpu_pm_register_notifier
+  cpu_pm_unregister_notifier
   dev_pm_genpd_get_next_hrtimer
   __num_online_cpus
   _raw_spin_trylock
@@ -1977,6 +1985,7 @@
   driver_set_override
   platform_device_add
   platform_device_alloc
+  platform_device_del
   wait_for_completion_interruptible_timeout
 
 # required by slimbus.ko
@@ -2007,6 +2016,7 @@
 # required by snd-soc-lpass-va-macro.ko
   clk_hw_get_clk
   dapm_regulator_event
+  devm_clk_hw_get_clk
   regcache_sync_region
 
 # required by snd-soc-lpass-wsa-macro.ko

@@ -22,6 +22,10 @@
 #include <linux/shmem_fs.h>
 #include <linux/cleancache.h>
 #include <linux/rmap.h>
+#include <linux/uaccess.h>
+#ifdef CONFIG_ARM64
+#include <asm/virt.h>
+#endif
 #include "internal.h"
 
 #undef CREATE_TRACE_POINTS
@@ -200,6 +204,74 @@ int truncate_inode_folio(struct address_space *mapping, struct folio *folio)
 	return 0;
 }
 
+static int try_folio_split_or_unmap(struct folio *folio)
+{
+	enum ttu_flags ttu_flags =
+		TTU_SYNC |
+		TTU_SPLIT_HUGE_PMD |
+		TTU_IGNORE_MLOCK;
+	int ret;
+
+	ret = split_folio(folio);
+
+	/*
+	 * If the split fails, unmap the folio, so it will be refaulted
+	 * with PTEs to respect SIGBUS semantics.
+	 *
+	 * Make an exception for shmem/tmpfs that for long time
+	 * intentionally mapped with PMDs across i_size.
+	 */
+	if (ret && !shmem_mapping(folio->mapping)) {
+		try_to_unmap(folio, ttu_flags);
+		WARN_ON(folio_mapped(folio));
+	}
+
+	return ret;
+}
+
+/*
+ * Return true if the folio is at risk of being inaccessible, that is if the
+ * folio is pinned while pKVM is enabled.
+ */
+static bool folio_maybe_hyp_protected(struct folio *folio)
+{
+#ifdef CONFIG_ARM64
+	if (!is_pkvm_initialized())
+		return false;
+
+	return folio_test_swapbacked(folio) && folio_maybe_dma_pinned(folio);
+#else
+	return false;
+#endif
+}
+
+static void truncate_zero_range(struct folio *folio, size_t offset, size_t length)
+{
+	bool zeroed = false;
+	const void *zeroes;
+
+	if (!folio_maybe_hyp_protected(folio)) {
+		folio_zero_range(folio, offset, length);
+		return;
+	}
+
+	zeroes = page_address(ZERO_PAGE(0));
+	while (length) {
+		size_t len = min_t(size_t, length, PAGE_SIZE - offset_in_page(offset));
+		void *kaddr = kmap_local_folio(folio, offset);
+
+		if (!copy_to_kernel_nofault(kaddr, zeroes, len))
+			zeroed = true;
+
+		kunmap_local(kaddr);
+
+		offset += len;
+		length -= len;
+	}
+	if (zeroed)
+		flush_dcache_folio(folio);
+}
+
 /*
  * Handle partial folios.  The folio may be entirely within the
  * range if a split has raced with us.  If not, we zero the part of the
@@ -238,14 +310,14 @@ bool truncate_inode_partial_folio(struct folio *folio, loff_t start, loff_t end)
 	 * doing a complex calculation here, and then doing the zeroing
 	 * anyway if the page split fails.
 	 */
-	folio_zero_range(folio, offset, length);
+	truncate_zero_range(folio, offset, length);
 
 	cleancache_invalidate_page(folio->mapping, &folio->page);
 	if (folio_needs_release(folio))
 		folio_invalidate(folio, offset, length);
 	if (!folio_test_large(folio))
 		return true;
-	err = split_folio(folio);
+	err = try_folio_split_or_unmap(folio);
 	if (!err)
 		return true;
 	if (err > 0)
@@ -590,6 +662,9 @@ EXPORT_SYMBOL(invalidate_mapping_pages);
 static int invalidate_complete_folio2(struct address_space *mapping,
 					struct folio *folio)
 {
+	void (*free_folio)(struct folio *folio);
+	int refs = 1;
+
 	if (folio->mapping != mapping)
 		return 0;
 
@@ -606,9 +681,14 @@ static int invalidate_complete_folio2(struct address_space *mapping,
 	xa_unlock_irq(&mapping->i_pages);
 	if (mapping_shrinkable(mapping))
 		inode_add_lru(mapping->host);
+	free_folio = mapping->a_ops->free_folio;
 	spin_unlock(&mapping->host->i_lock);
 
-	filemap_free_folio(mapping, folio);
+	if (free_folio)
+		free_folio(folio);
+	if (folio_test_large(folio) && !folio_test_hugetlb(folio))
+		refs = folio_nr_pages(folio);
+	folio_put_refs(folio, refs);
 	return 1;
 failed:
 	xa_unlock_irq(&mapping->i_pages);
