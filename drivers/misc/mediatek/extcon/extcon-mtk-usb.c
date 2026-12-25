@@ -49,7 +49,10 @@ static void mtk_usb_extcon_update_role(struct work_struct *work)
 
 	extcon->c_role = new_dr;
 
-	dev_info(extcon->dev, "cur_dr(%d) new_dr(%d)\n", cur_dr, new_dr);
+	if (cur_dr != new_dr)
+		dev_info(extcon->dev, "cur_dr(%d) new_dr(%d)\n", cur_dr, new_dr);
+	else
+		dev_dbg(extcon->dev, "cur_dr(%d) new_dr(%d)\n", cur_dr, new_dr);
 
 	/* none -> device */
 	if (cur_dr == USB_ROLE_NONE &&
@@ -126,7 +129,7 @@ static bool usb_is_online(struct mtk_extcon_info *extcon)
 		return false;
 	}
 
-	dev_info(extcon->dev, "online=%d, type=%d\n", pval.intval, tval.intval);
+	dev_dbg(extcon->dev, "online=%d, type=%d\n", pval.intval, tval.intval);
 
 	if (pval.intval && (tval.intval == POWER_SUPPLY_TYPE_USB ||
 			tval.intval == POWER_SUPPLY_TYPE_USB_CDP))
