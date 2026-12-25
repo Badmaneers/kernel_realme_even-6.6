@@ -282,34 +282,12 @@ void mt_usb_set_device_mode(bool connect)
 }
 EXPORT_SYMBOL(mt_usb_set_device_mode);
 
-static int mt_usb_role_sx_set(struct usb_role_switch *sw, enum usb_role role)
+static int __mt_usb_role_sx_set(struct mt_usb_glue *glue, enum usb_role role)
 {
-	struct mt_usb_glue *glue = usb_role_switch_get_drvdata(sw);
 	struct otg_switch_mtk *otg_sx = &glue->otg_sx;
 	struct device *dev = glue->dev;
 	bool id_event, vbus_event;
 	static bool first_init = true;
-
-	dev_info(dev, "role_sx_set role %d, latest_role: %d\n",
-		role, otg_sx->latest_role);
-
-	if (role == USB_ROLE_DEVICE && mtk_musb &&
-	    (otg_sx->sw_state & MUSB_VBUS_VALID) &&
-	    atomic_cmpxchg(&c25_usb_reattach, 1, 0) == 1) {
-		dev_info(dev,
-			 "c25: re-attaching USB after Charger_Detect_Release (sw_state=0x%x ready=%d connected=%d)\n",
-			 otg_sx->sw_state, mtk_musb->is_ready,
-			 mtk_musb->usb_connected);
-		mt_usb_role_sx_set(sw, USB_ROLE_NONE);
-		msleep(150);
-	}
-
-	/* Avoid transit from HOST -> DEV with NONE state */
-	if ((role == USB_ROLE_DEVICE && otg_sx->latest_role == USB_ROLE_HOST) ||
-		(role == USB_ROLE_HOST && otg_sx->latest_role == USB_ROLE_DEVICE)) {
-		DBG(0, "force USB_ROLE_NONE transit state.\n");
-		mt_usb_role_sx_set(sw, USB_ROLE_NONE);
-	}
 
 	otg_sx->latest_role = role;
 
@@ -371,6 +349,36 @@ static int mt_usb_role_sx_set(struct usb_role_switch *sw, enum usb_role role)
 	}
 
 	return 0;
+}
+
+static int mt_usb_role_sx_set(struct usb_role_switch *sw, enum usb_role role)
+{
+	struct mt_usb_glue *glue = usb_role_switch_get_drvdata(sw);
+	struct otg_switch_mtk *otg_sx = &glue->otg_sx;
+	struct device *dev = glue->dev;
+
+	dev_info(dev, "role_sx_set role %d, latest_role: %d\n",
+		role, otg_sx->latest_role);
+
+	if (role == USB_ROLE_DEVICE && mtk_musb &&
+	    (otg_sx->sw_state & MUSB_VBUS_VALID) &&
+	    atomic_cmpxchg(&c25_usb_reattach, 1, 0) == 1) {
+		dev_info(dev,
+			 "c25: re-attaching USB after Charger_Detect_Release (sw_state=0x%x ready=%d connected=%d)\n",
+			 otg_sx->sw_state, mtk_musb->is_ready,
+			 mtk_musb->usb_connected);
+		__mt_usb_role_sx_set(glue, USB_ROLE_NONE);
+		msleep(150);
+	}
+
+	/* Avoid transit from HOST -> DEV without NONE state */
+	if ((role == USB_ROLE_DEVICE && otg_sx->latest_role == USB_ROLE_HOST) ||
+		(role == USB_ROLE_HOST && otg_sx->latest_role == USB_ROLE_DEVICE)) {
+		DBG(0, "force USB_ROLE_NONE transit state.\n");
+		__mt_usb_role_sx_set(glue, USB_ROLE_NONE);
+	}
+
+	return __mt_usb_role_sx_set(glue, role);
 }
 
 static enum usb_role mt_usb_role_sx_get(struct usb_role_switch *sw)
