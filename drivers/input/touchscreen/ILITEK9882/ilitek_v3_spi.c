@@ -138,7 +138,8 @@ int ili_spi_write_then_read_direct(struct spi_device *spi,
 	struct spi_message message;
 	struct spi_transfer xfer;
 
-	if ((n_tx > SPI_TX_BUF_SIZE) || (n_rx > SPI_RX_BUF_SIZE)) {
+	/* Write-only firmware transfers use txbuf, not the local DMA buffers. */
+	if (n_rx && ((n_tx > SPI_TX_BUF_SIZE) || (n_rx > SPI_RX_BUF_SIZE))) {
 		ILI_ERR("Tx/Rx length is greater than spi local buf, abort\n");
 		status = -ENOMEM;
 		goto out;
