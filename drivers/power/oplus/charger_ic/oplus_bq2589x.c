@@ -3384,7 +3384,9 @@ static void bq2589x_init_work_handler(struct work_struct *work)
 		chg_info("USB is inserted!");
 		mutex_lock(&g_bq->chgdet_en_lock);
 #ifdef CONFIG_TCPC_CLASS
-		if (tcpm_inquire_typec_attach_state(g_bq->tcpc) != TYPEC_ATTACHED_SRC)
+		/* Micro-USB variants have no Type-C port controller. */
+		if (!g_bq->tcpc ||
+		    tcpm_inquire_typec_attach_state(g_bq->tcpc) != TYPEC_ATTACHED_SRC)
 #endif
 		 {
 			ret = bq2589x_read_byte(g_bq, BQ2589X_REG_0B, &reg_val);

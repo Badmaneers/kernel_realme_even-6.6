@@ -158,6 +158,8 @@ EXPORT_SYMBOL(tcpm_inquire_cc_polarity);
 
 uint8_t tcpm_inquire_typec_attach_state(struct tcpc_device *tcpc)
 {
+	if (!tcpc)
+		return TYPEC_UNATTACHED;
 	return tcpc->typec_attach_new;
 }
 EXPORT_SYMBOL(tcpm_inquire_typec_attach_state);
