@@ -891,6 +891,20 @@ static void mtk_i2c_clock_disable(struct mtk_i2c *i2c)
 		i2c->clk_flag = 4;
 }
 
+static void mtk_i2c_config_multi_host(struct mtk_i2c *i2c)
+{
+	mtk_i2c_writew_shadow(i2c, SHADOW_REG_MODE, OFFSET_MULTI_DMA);
+	/* Make sure shadow reg mode is ready before writing register */
+	mb();
+	mtk_i2c_writew(i2c, I2C_MCU_INTR_EN, OFFSET_MCU_INTR);
+	if (i2c->ch_offset_i2c == I2C_OFFSET_AP)
+		mtk_i2c_writew_scp(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
+	if (i2c->ch_offset_i2c == I2C_OFFSET_AP_V1) {
+		mtk_i2c_writew_scp(i2c, I2C_SCP_INTR_EN, OFFSET_MCU_INTR);
+		mtk_i2c_writew_ccu(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
+	}
+}
+
 int mtk_i2c_clock_enable_ex(struct i2c_adapter *adap)
 {
 	int ret = 0;
@@ -912,9 +926,7 @@ int mtk_i2c_clock_enable_ex(struct i2c_adapter *adap)
 		i2c->clk_ex_flag = 1;
 		spin_lock_irqsave(&i2c->multi_host_lock, flags);
 		if (mtk_i2c_readw(i2c, OFFSET_TIMING) == 0) {
-			mtk_i2c_writew_shadow(i2c, SHADOW_REG_MODE, OFFSET_MULTI_DMA);
-			/* Make sure shadow reg mode is ready before writing register */
-			mb();
+			mtk_i2c_config_multi_host(i2c);
 			mtk_i2c_writew(i2c, i2c->ac_timing.htiming, OFFSET_TIMING);
 		}
 		spin_unlock_irqrestore(&i2c->multi_host_lock, flags);
@@ -955,16 +967,7 @@ static void mtk_i2c_init_hw(struct mtk_i2c *i2c)
 	if (i2c->ch_offset_i2c == i2c->i2c_offset_ap) {
 		spin_lock_irqsave(&i2c->multi_host_lock, flags);
 		if (mtk_i2c_readw(i2c, OFFSET_TIMING) == 0) {
-			mtk_i2c_writew_shadow(i2c, SHADOW_REG_MODE, OFFSET_MULTI_DMA);
-			/* Make sure shadow reg mode is ready before writing register */
-			mb();
-			mtk_i2c_writew(i2c, I2C_MCU_INTR_EN, OFFSET_MCU_INTR);
-			if (i2c->ch_offset_i2c == I2C_OFFSET_AP)
-				mtk_i2c_writew_scp(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
-			if (i2c->ch_offset_i2c == I2C_OFFSET_AP_V1) {
-				mtk_i2c_writew_scp(i2c, I2C_SCP_INTR_EN, OFFSET_MCU_INTR);
-				mtk_i2c_writew_ccu(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
-			}
+			mtk_i2c_config_multi_host(i2c);
 			mtk_i2c_writew(i2c, i2c->ac_timing.htiming, OFFSET_TIMING);
 		}
 		intr_stat_reg_scp = mtk_i2c_readw_scp(i2c, OFFSET_INTR_STAT);
@@ -1011,15 +1014,7 @@ static void mtk_i2c_init_hw(struct mtk_i2c *i2c)
 	 * on AP-offset multi-host buses (e.g. camera i2c2/i2c4). */
 	if (i2c->ch_offset_i2c == i2c->i2c_offset_ap) {
 		spin_lock_irqsave(&i2c->multi_host_lock, flags);
-		mtk_i2c_writew_shadow(i2c, SHADOW_REG_MODE, OFFSET_MULTI_DMA);
-		mb();
-		mtk_i2c_writew(i2c, I2C_MCU_INTR_EN, OFFSET_MCU_INTR);
-		if (i2c->ch_offset_i2c == I2C_OFFSET_AP)
-			mtk_i2c_writew_scp(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
-		if (i2c->ch_offset_i2c == I2C_OFFSET_AP_V1) {
-			mtk_i2c_writew_scp(i2c, I2C_SCP_INTR_EN, OFFSET_MCU_INTR);
-			mtk_i2c_writew_ccu(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
-		}
+		mtk_i2c_config_multi_host(i2c);
 		spin_unlock_irqrestore(&i2c->multi_host_lock, flags);
 	}
 	/* config scp i2c ch2 intr to ap */
