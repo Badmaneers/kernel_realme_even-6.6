@@ -1489,19 +1489,15 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 }
 
 #ifdef OPLUS_FEATURE_CHG_BASIC
-static struct mtk_battery_manager *oplus_bm;
-static struct work_struct oplus_bm_status_work;
-static struct notifier_block oplus_bm_psy_nb;
-static bool oplus_bm_nb_registered;
-
 static void oplus_bm_sync_bat_status_work(struct work_struct *work)
 {
-	struct mtk_battery_manager *bm = oplus_bm;
+	struct mtk_battery_manager *bm = container_of(work,
+			struct mtk_battery_manager, psy_status_work);
 	struct power_supply *bat_psy;
 	union power_supply_propval status = {0};
 	int old_status;
 
-	if (!bm || !IS_ERR_OR_NULL(bm->bs_data.chg_psy))
+	if (!IS_ERR_OR_NULL(bm->bs_data.chg_psy))
 		return;
 
 	bat_psy = power_supply_get_by_name("battery");
@@ -1534,11 +1530,13 @@ static void oplus_bm_sync_bat_status_work(struct work_struct *work)
 static int oplus_bm_psy_notifier_cb(struct notifier_block *nb,
 		unsigned long event, void *data)
 {
+	struct mtk_battery_manager *bm = container_of(nb,
+			struct mtk_battery_manager, psy_nb);
 	struct power_supply *psy = data;
 
 	if (event == PSY_EVENT_PROP_CHANGED && psy && psy->desc &&
 	    psy->desc->name && !strcmp(psy->desc->name, "battery"))
-		schedule_work(&oplus_bm_status_work);
+		schedule_work(&bm->psy_status_work);
 
 	return NOTIFY_OK;
 }
@@ -1584,13 +1582,12 @@ void bm_battery_service_init(struct mtk_battery_manager *bm)
 
 	mtk_battery_external_power_changed(bm->bs_data.psy);
 #ifdef OPLUS_FEATURE_CHG_BASIC
-	if (IS_ERR_OR_NULL(bm->bs_data.chg_psy) && !oplus_bm_nb_registered) {
-		oplus_bm = bm;
-		INIT_WORK(&oplus_bm_status_work, oplus_bm_sync_bat_status_work);
-		oplus_bm_psy_nb.notifier_call = oplus_bm_psy_notifier_cb;
-		if (power_supply_reg_notifier(&oplus_bm_psy_nb) == 0)
-			oplus_bm_nb_registered = true;
-		schedule_work(&oplus_bm_status_work);
+	if (IS_ERR_OR_NULL(bm->bs_data.chg_psy) && !bm->psy_nb_registered) {
+		INIT_WORK(&bm->psy_status_work, oplus_bm_sync_bat_status_work);
+		bm->psy_nb.notifier_call = oplus_bm_psy_notifier_cb;
+		if (power_supply_reg_notifier(&bm->psy_nb) == 0)
+			bm->psy_nb_registered = true;
+		schedule_work(&bm->psy_status_work);
 	}
 #endif
 }
@@ -2045,11 +2042,12 @@ static int mtk_bm_probe(struct platform_device *pdev)
 static int mtk_bm_remove(struct platform_device *pdev)
 {
 #ifdef OPLUS_FEATURE_CHG_BASIC
-	if (oplus_bm_nb_registered) {
-		power_supply_unreg_notifier(&oplus_bm_psy_nb);
-		cancel_work_sync(&oplus_bm_status_work);
-		oplus_bm_nb_registered = false;
-		oplus_bm = NULL;
+	struct mtk_battery_manager *bm = platform_get_drvdata(pdev);
+
+	if (bm && bm->psy_nb_registered) {
+		power_supply_unreg_notifier(&bm->psy_nb);
+		cancel_work_sync(&bm->psy_status_work);
+		bm->psy_nb_registered = false;
 	}
 #endif
 	return 0;

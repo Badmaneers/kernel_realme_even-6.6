@@ -1438,6 +1438,11 @@ struct mtk_battery_manager {
 	int disable_quick_shutdown;
 	int vsys_det_voltage1;
 	int vsys_det_voltage2;
+#ifdef OPLUS_FEATURE_CHG_BASIC
+	struct work_struct psy_status_work;
+	struct notifier_block psy_nb;
+	bool psy_nb_registered;
+#endif
 };
 
 struct mtk_battery_sysfs_field_info {
