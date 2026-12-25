@@ -1488,6 +1488,62 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 	bm->chr_type = cur_chr_type;
 }
 
+#ifdef OPLUS_FEATURE_CHG_BASIC
+static struct mtk_battery_manager *oplus_bm;
+static struct work_struct oplus_bm_status_work;
+static struct notifier_block oplus_bm_psy_nb;
+static bool oplus_bm_nb_registered;
+
+static void oplus_bm_sync_bat_status_work(struct work_struct *work)
+{
+	struct mtk_battery_manager *bm = oplus_bm;
+	struct power_supply *bat_psy;
+	union power_supply_propval status = {0};
+	int old_status;
+
+	if (!bm || !IS_ERR_OR_NULL(bm->bs_data.chg_psy))
+		return;
+
+	bat_psy = power_supply_get_by_name("battery");
+	if (IS_ERR_OR_NULL(bat_psy))
+		return;
+
+	if (power_supply_get_property(bat_psy,
+			POWER_SUPPLY_PROP_STATUS, &status) == 0) {
+		old_status = bm->bs_data.bat_status;
+		if (status.intval != old_status) {
+			bm->bs_data.bat_status = status.intval;
+			if (status.intval == POWER_SUPPLY_STATUS_CHARGING)
+				bm_send_cmd(bm, MANAGER_SW_BAT_CYCLE_ACCU, 0);
+			else if (status.intval == POWER_SUPPLY_STATUS_FULL &&
+				 !bm->b_EOC) {
+				gauge_get_int_property(bm->gm1,
+					GAUGE_PROP_BAT_EOC);
+				bm_send_cmd(bm, MANAGER_NOTIFY_CHR_FULL, 0);
+				bm->b_EOC = true;
+			} else if (status.intval != POWER_SUPPLY_STATUS_FULL) {
+				bm->b_EOC = false;
+			}
+			if (!IS_ERR_OR_NULL(bm->bs_data.psy))
+				power_supply_changed(bm->bs_data.psy);
+		}
+	}
+	power_supply_put(bat_psy);
+}
+
+static int oplus_bm_psy_notifier_cb(struct notifier_block *nb,
+		unsigned long event, void *data)
+{
+	struct power_supply *psy = data;
+
+	if (event == PSY_EVENT_PROP_CHANGED && psy && psy->desc &&
+	    psy->desc->name && !strcmp(psy->desc->name, "battery"))
+		schedule_work(&oplus_bm_status_work);
+
+	return NOTIFY_OK;
+}
+#endif
+
 void bm_battery_service_init(struct mtk_battery_manager *bm)
 {
 	struct battery_data *bs_data;
@@ -1527,6 +1583,16 @@ void bm_battery_service_init(struct mtk_battery_manager *bm)
 		bm->gm2->fixed_uisoc = 0xffff;
 
 	mtk_battery_external_power_changed(bm->bs_data.psy);
+#ifdef OPLUS_FEATURE_CHG_BASIC
+	if (IS_ERR_OR_NULL(bm->bs_data.chg_psy) && !oplus_bm_nb_registered) {
+		oplus_bm = bm;
+		INIT_WORK(&oplus_bm_status_work, oplus_bm_sync_bat_status_work);
+		oplus_bm_psy_nb.notifier_call = oplus_bm_psy_notifier_cb;
+		if (power_supply_reg_notifier(&oplus_bm_psy_nb) == 0)
+			oplus_bm_nb_registered = true;
+		schedule_work(&oplus_bm_status_work);
+	}
+#endif
 }
 
 void mtk_bm_send_to_user(struct mtk_battery_manager *bm, u32 pid,
@@ -1978,6 +2044,14 @@ static int mtk_bm_probe(struct platform_device *pdev)
 
 static int mtk_bm_remove(struct platform_device *pdev)
 {
+#ifdef OPLUS_FEATURE_CHG_BASIC
+	if (oplus_bm_nb_registered) {
+		power_supply_unreg_notifier(&oplus_bm_psy_nb);
+		cancel_work_sync(&oplus_bm_status_work);
+		oplus_bm_nb_registered = false;
+		oplus_bm = NULL;
+	}
+#endif
 	return 0;
 }
 
