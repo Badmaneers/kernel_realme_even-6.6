@@ -4,6 +4,28 @@
 /dts-v1/;
 /plugin/;
 
+/* Legacy bootloader overlay merging replaces these pinctrl phandles. */
+&egis_fp {
+	pinctrl-0 = <&local_lbl_35>;
+	pinctrl-1 = <&local_lbl_36>;
+	pinctrl-2 = <&local_lbl_37>;
+	pinctrl-3 = <&local_lbl_38>;
+	pinctrl-4 = <&local_lbl_39>;
+	pinctrl-5 = <&local_lbl_40>;
+};
+
+&{/flashlights_even} {
+	pinctrl-1 = <&local_lbl_120>;
+	pinctrl-2 = <&local_lbl_121>;
+	pinctrl-3 = <&local_lbl_122>;
+	pinctrl-4 = <&local_lbl_123>;
+	pinctrl-5 = <&local_lbl_124>;
+	pinctrl-6 = <&local_lbl_125>;
+	pinctrl-7 = <&local_lbl_126>;
+	pinctrl-8 = <&local_lbl_127>;
+	pinctrl-9 = <&local_lbl_128>;
+};
+
 &reserved_memory {
 
 	reserve-memory-scp_share {
