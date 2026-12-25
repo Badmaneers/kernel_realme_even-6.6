@@ -345,7 +345,7 @@ static bool debug_dump_aal_hist;
 static bool debug_dump_init_reg;
 static bool debug_dump_clarity_regs;
 
-static void print_uint_array(const char *tag, const unsigned int *arr, int length, int elements_per_line)
+static noinline void print_uint_array(const char *tag, const unsigned int *arr, int length, int elements_per_line)
 {
 	char buf[256];
 	int offset = 0, start = 0, end = start + elements_per_line - 1;

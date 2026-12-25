@@ -125,7 +125,8 @@ void oplus_printf_backlight_log(struct drm_crtc *crtc, unsigned int bl_lvl) {
 	struct backlight_log *bl_log;
 	int i = 0;
 	int len = 0;
-	char backlight_log_buf[OPLUS_DSI_CMD_PRINT_BUF_SIZE * 2];
+	static DEFINE_MUTEX(backlight_log_lock);
+	static char backlight_log_buf[OPLUS_DSI_CMD_PRINT_BUF_SIZE * 2];
 
 	if (!comp) {
 		OPLUS_DSI_ERR("failed to get comp\n");
@@ -152,6 +153,7 @@ void oplus_printf_backlight_log(struct drm_crtc *crtc, unsigned int bl_lvl) {
 	bl_log->past_times[bl_log->bl_count] = now;
 	bl_log->bl_count++;
 	if (bl_log->bl_count >= BACKLIGHT_CACHE_MAX) {
+		mutex_lock(&backlight_log_lock);
 		memset(backlight_log_buf, 0, sizeof(backlight_log_buf));
 		for (i = 0; i < BACKLIGHT_CACHE_MAX; i++) {
 			time64_to_tm(bl_log->past_times[i].tv_sec, 0, &broken_time);
@@ -162,6 +164,7 @@ void oplus_printf_backlight_log(struct drm_crtc *crtc, unsigned int bl_lvl) {
 		}
 		OPLUS_DSI_INFO("<%s> bl_count=%d, log_buf[%d]: [%s]\n",
 				params->vendor, bl_log->bl_count, len, backlight_log_buf);
+		mutex_unlock(&backlight_log_lock);
 		bl_log->bl_count = 0;
 	}
 }
