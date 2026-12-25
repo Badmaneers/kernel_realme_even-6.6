@@ -1007,6 +1007,21 @@ static void mtk_i2c_init_hw(struct mtk_i2c *i2c)
 		writel(I2C_DMA_CLR_FLAG, i2c->pdmabase + OFFSET_RST);
 		mtk_i2c_writew(i2c, I2C_SOFT_RST, OFFSET_SOFTRESET);
 	}
+	/* Restore shadow-reg mode and MCU interrupt routing after soft reset
+	 * on AP-offset multi-host buses (e.g. camera i2c2/i2c4). */
+	if (i2c->ch_offset_i2c == i2c->i2c_offset_ap) {
+		spin_lock_irqsave(&i2c->multi_host_lock, flags);
+		mtk_i2c_writew_shadow(i2c, SHADOW_REG_MODE, OFFSET_MULTI_DMA);
+		mb();
+		mtk_i2c_writew(i2c, I2C_MCU_INTR_EN, OFFSET_MCU_INTR);
+		if (i2c->ch_offset_i2c == I2C_OFFSET_AP)
+			mtk_i2c_writew_scp(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
+		if (i2c->ch_offset_i2c == I2C_OFFSET_AP_V1) {
+			mtk_i2c_writew_scp(i2c, I2C_SCP_INTR_EN, OFFSET_MCU_INTR);
+			mtk_i2c_writew_ccu(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
+		}
+		spin_unlock_irqrestore(&i2c->multi_host_lock, flags);
+	}
 	/* config scp i2c ch2 intr to ap */
 	if (i2c->ch_offset_i2c == i2c->i2c_offset_scp)
 		mtk_i2c_writew(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
@@ -1993,18 +2008,6 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 	mb();
 	if (mtk_i2c_readw(i2c, OFFSET_TIMING) == 0 ||
 		(isDMA && readl(i2c->pdmabase + OFFSET_CON) == I2C_DMA_CON_DEFAULT_VALUE)) {
-		if (i2c->ch_offset_i2c == i2c->i2c_offset_ap) {
-			mtk_i2c_writew_shadow(i2c, SHADOW_REG_MODE, OFFSET_MULTI_DMA);
-			mb();
-			mtk_i2c_writew(i2c, I2C_MCU_INTR_EN, OFFSET_MCU_INTR);
-			if (i2c->ch_offset_i2c == I2C_OFFSET_AP)
-				mtk_i2c_writew_scp(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
-			if (i2c->ch_offset_i2c == I2C_OFFSET_AP_V1) {
-				mtk_i2c_writew_scp(i2c, I2C_SCP_INTR_EN, OFFSET_MCU_INTR);
-				mtk_i2c_writew_ccu(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
-			}
-		}
-
 		mtk_i2c_init_hw(i2c);
 	} else if (isDMA && i2c->dev_comp->dma_ver == DMA_HW_VERSION2 &&
 		readl(i2c->pdmabase + OFFSET_TX_MEM_ADDR) == 0) {
@@ -2370,18 +2373,6 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 		} else {
 			mtk_i2c_writew(i2c, I2C_FIFO_ADDR_CLR, OFFSET_FIFO_ADDR_CLR);
 		}
-		if (i2c->ch_offset_i2c == i2c->i2c_offset_ap) {
-			mtk_i2c_writew_shadow(i2c, SHADOW_REG_MODE, OFFSET_MULTI_DMA);
-			mb();
-			mtk_i2c_writew(i2c, I2C_MCU_INTR_EN, OFFSET_MCU_INTR);
-			if (i2c->ch_offset_i2c == I2C_OFFSET_AP)
-				mtk_i2c_writew_scp(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
-			if (i2c->ch_offset_i2c == I2C_OFFSET_AP_V1) {
-				mtk_i2c_writew_scp(i2c, I2C_SCP_INTR_EN, OFFSET_MCU_INTR);
-				mtk_i2c_writew_ccu(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
-			}
-		}
-
 		mtk_i2c_init_hw(i2c);
 		if ((i2c->ch_offset_i2c) && (start_reg & I2C_RESUME_ARBIT)) {
 			mtk_i2c_writew_shadow(i2c, I2C_RESUME_ARBIT, OFFSET_START);
@@ -2415,18 +2406,6 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 			mtk_i2c_writew(i2c, I2C_FIFO_ADDR_CLR_MCH | I2C_FIFO_ADDR_CLR,
 				       OFFSET_FIFO_ADDR_CLR);
 		}
-		if (i2c->ch_offset_i2c == i2c->i2c_offset_ap) {
-			mtk_i2c_writew_shadow(i2c, SHADOW_REG_MODE, OFFSET_MULTI_DMA);
-			mb();
-			mtk_i2c_writew(i2c, I2C_MCU_INTR_EN, OFFSET_MCU_INTR);
-			if (i2c->ch_offset_i2c == I2C_OFFSET_AP)
-				mtk_i2c_writew_scp(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
-			if (i2c->ch_offset_i2c == I2C_OFFSET_AP_V1) {
-				mtk_i2c_writew_scp(i2c, I2C_SCP_INTR_EN, OFFSET_MCU_INTR);
-				mtk_i2c_writew_ccu(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
-			}
-		}
-
 		mtk_i2c_init_hw(i2c);
 		if ((i2c->ch_offset_i2c) && (start_reg & I2C_RESUME_ARBIT)) {
 			mtk_i2c_writew_shadow(i2c, I2C_RESUME_ARBIT, OFFSET_START);
@@ -2501,36 +2480,12 @@ static int mtk_i2c_transfer(struct i2c_adapter *adap,
 				origin_i2c_speed = i2c->speed_hz;
 			i2c->speed_hz = dynamic_i2c_speed;
 			mtk_i2c_set_speed(i2c, clk_get_rate(i2c->clk_main));
-			if (i2c->ch_offset_i2c == i2c->i2c_offset_ap) {
-			mtk_i2c_writew_shadow(i2c, SHADOW_REG_MODE, OFFSET_MULTI_DMA);
-			mb();
-			mtk_i2c_writew(i2c, I2C_MCU_INTR_EN, OFFSET_MCU_INTR);
-			if (i2c->ch_offset_i2c == I2C_OFFSET_AP)
-				mtk_i2c_writew_scp(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
-			if (i2c->ch_offset_i2c == I2C_OFFSET_AP_V1) {
-				mtk_i2c_writew_scp(i2c, I2C_SCP_INTR_EN, OFFSET_MCU_INTR);
-				mtk_i2c_writew_ccu(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
-			}
-		}
-
-		mtk_i2c_init_hw(i2c);
+			mtk_i2c_init_hw(i2c);
 		} else if (msgs->addr << 1 != dynamic_speed_i2c_addr && origin_i2c_speed && i2c->speed_hz != origin_i2c_speed) {
 			i2c->speed_hz = origin_i2c_speed;
 			origin_i2c_speed = 0;
 			mtk_i2c_set_speed(i2c, clk_get_rate(i2c->clk_main));
-			if (i2c->ch_offset_i2c == i2c->i2c_offset_ap) {
-			mtk_i2c_writew_shadow(i2c, SHADOW_REG_MODE, OFFSET_MULTI_DMA);
-			mb();
-			mtk_i2c_writew(i2c, I2C_MCU_INTR_EN, OFFSET_MCU_INTR);
-			if (i2c->ch_offset_i2c == I2C_OFFSET_AP)
-				mtk_i2c_writew_scp(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
-			if (i2c->ch_offset_i2c == I2C_OFFSET_AP_V1) {
-				mtk_i2c_writew_scp(i2c, I2C_SCP_INTR_EN, OFFSET_MCU_INTR);
-				mtk_i2c_writew_ccu(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
-			}
-		}
-
-		mtk_i2c_init_hw(i2c);
+			mtk_i2c_init_hw(i2c);
 		}
 	}
 #endif
@@ -3068,18 +3023,6 @@ static int mtk_i2c_resume_noirq(struct device *dev)
 		if (ret) {
 			dev_info(dev, "clock enable failed!\n");
 			return ret;
-		}
-
-		if (i2c->ch_offset_i2c == i2c->i2c_offset_ap) {
-			mtk_i2c_writew_shadow(i2c, SHADOW_REG_MODE, OFFSET_MULTI_DMA);
-			mb();
-			mtk_i2c_writew(i2c, I2C_MCU_INTR_EN, OFFSET_MCU_INTR);
-			if (i2c->ch_offset_i2c == I2C_OFFSET_AP)
-				mtk_i2c_writew_scp(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
-			if (i2c->ch_offset_i2c == I2C_OFFSET_AP_V1) {
-				mtk_i2c_writew_scp(i2c, I2C_SCP_INTR_EN, OFFSET_MCU_INTR);
-				mtk_i2c_writew_ccu(i2c, I2C_CCU_INTR_EN, OFFSET_MCU_INTR);
-			}
 		}
 
 		mtk_i2c_init_hw(i2c);
