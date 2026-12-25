@@ -179,7 +179,11 @@ void egis_irq_enable(bool enable)
 {
     unsigned long nIrqFlag;
     struct irq_desc *desc;
+    if (!g_data)
+        return;
     desc = irq_to_desc(gpio_irq);
+    if (!desc)
+        return;
     spin_lock_irqsave(&g_data->irq_lock, nIrqFlag);
     if (1 == enable && 0 == g_data->irq_enable_flag) {
         enable_irq(gpio_irq);
@@ -228,7 +232,9 @@ int Interrupt_Init(struct egistec_data *egistec,int int_mode,int detect_period,i
 
 	int err = 0;
 	int status = 0;
-    struct device_node *node = NULL;
+
+	if (!egistec || !g_data)
+		return -ENODEV;
 
 DEBUG_PRINT("FP --  %s mode = %d period = %d threshold = %d\n",__func__,int_mode,detect_period,detect_threshold);
 DEBUG_PRINT("FP --  %s request_irq_done = %d gpio_irq = %d  pin = %d  \n",__func__,request_irq_done,gpio_irq, egistec->irqPin);
@@ -242,18 +248,18 @@ DEBUG_PRINT("FP --  %s request_irq_done = %d gpio_irq = %d  pin = %d  \n",__func
 
 	if (request_irq_done == 0)
 	{
-//		gpio_irq = gpio_to_irq(egistec->irqPin);
-        node = of_find_matching_node(node, egistec_match_table);
-//        printk("ttt-fp_irq number %d\n", node? 1:2);
-
-        if (node){
-                gpio_irq = irq_of_parse_and_map(node, 0);
-                printk("fp_irq number %d\n", gpio_irq);
-		}else
-		printk("node = of_find_matching_node fail error  \n");
-
+		/* The EGIS node has no standard "interrupts" property.  Its
+		 * interrupt is the GPIO described by sil,silead_irq (GPIO 5 on
+		 * this device), so mapping the unrelated Goodix node is wrong. */
+		if (!gpio_is_valid(egistec->irqPin)) {
+			DEBUG_PRINT("%s invalid interrupt GPIO %u\n", __func__,
+				egistec->irqPin);
+			status = -EINVAL;
+			goto done;
+		}
+		gpio_irq = gpio_to_irq(egistec->irqPin);
 		if (gpio_irq < 0) {
-			DEBUG_PRINT("%s gpio_to_irq failed\n", __func__);
+			DEBUG_PRINT("%s gpio_to_irq failed: %d\n", __func__, gpio_irq);
 			status = gpio_irq;
 			goto done;
 		}
@@ -293,16 +299,21 @@ DEBUG_PRINT("FP --  %s request_irq_done = %d gpio_irq = %d  pin = %d  \n",__func
 		DEBUG_PRINT("[Interrupt_Init]:gpio_to_irq return: %d\n", gpio_irq);
 		DEBUG_PRINT("[Interrupt_Init]:request_irq return: %d\n", err);
 
+		if (err) {
+			status = err;
+			goto done;
+		}
+
 		fps_ints.drdy_irq_flag = DRDY_IRQ_ENABLE;
 		enable_irq_wake(gpio_irq);
 
 		request_irq_done = 1;
-                g_data->irq_enable_flag = 1;
+		g_data->irq_enable_flag = 1;
 	}
 
         egis_irq_enable(1);
 done:
-	return 0;
+	return status;
 }
 
 /*
@@ -321,7 +332,7 @@ int Interrupt_Free(struct egistec_data *egistec)
 	DEBUG_PRINT("%s\n", __func__);
 	fps_ints.finger_on = 0;
 
-        if (1 == g_data->irq_enable_flag) {
+        if (g_data && 1 == g_data->irq_enable_flag) {
             egis_irq_enable(0);
 	}
 	return 0;
@@ -407,6 +418,8 @@ static long egistec_ioctl(struct file *filp, unsigned int cmd, unsigned long arg
 	memset(&data, 0, sizeof(data));
 	printk("%s  ---------   zq  001  ---  cmd = 0x%X \n", __func__, cmd);	
 	egistec = filp->private_data;
+	if (!egistec || !g_data)
+		return -ENODEV;
 
 
 	if(!egistec_platformInit_done) {
@@ -549,6 +562,8 @@ static int egistec_release(struct inode *inode, struct file *filp)
 
 	mutex_lock(&device_list_lock);
 	egistec = filp->private_data;
+	if (!egistec || !g_data)
+		return -ENODEV;
 	filp->private_data = NULL;
 
 	/* last close? */
@@ -581,7 +596,7 @@ int egistec_platformFree(struct egistec_data *egistec)
 	if (egistec != NULL) {
 		if (request_irq_done==1)
 		{
-		free_irq(gpio_irq, NULL);
+		free_irq(gpio_irq, egistec);
 		request_irq_done = 0;
 		}
 	gpio_free(egistec->irqPin);
@@ -737,6 +752,15 @@ static int egistec_parse_dt(struct device *dev,
 	if (node) {
 		pdev = of_find_device_by_node(node);
 		if (pdev) {
+			data->irqPin = of_get_named_gpio(node, "sil,silead_irq", 0);
+			if (!gpio_is_valid(data->irqPin)) {
+				printk(KERN_ERR "%s invalid fingerprint IRQ GPIO %d\n",
+				       __func__, data->irqPin);
+				return -EINVAL;
+			}
+			printk(KERN_ERR "%s fingerprint IRQ GPIO %u\n", __func__,
+			       data->irqPin);
+
 			data->pinctrl_gpios = devm_pinctrl_get(&pdev->dev);
 			if (IS_ERR(data->pinctrl_gpios)) {
 				ret = PTR_ERR(data->pinctrl_gpios);
@@ -875,6 +899,8 @@ static int et512_spi_probe(struct spi_device *spi)
 	/* size_t buffer_size; */
 
 	printk(KERN_ERR "et512_spi_probe enter++++++\n");
+	if (!g_data)
+		return -EPROBE_DEFER;
 #if 1
 	et512 = kzalloc(sizeof(*et512), GFP_KERNEL);
 	if (!et512) {
@@ -954,7 +980,7 @@ static int egistec_remove(struct platform_device *pdev)
 //	#endif
 	
     DEBUG_PRINT("%s(#%d)\n", __func__, __LINE__);
-	free_irq(gpio_irq, NULL);
+				free_irq(gpio_irq, egistec);
 	
 	#if EGIS_NAVI_INPUT
 	uinput_egis_destroy(egistec);
