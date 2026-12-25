@@ -12,7 +12,8 @@
 
 /* ---------------------------- oplus define ---------------------------- */
 #define OPLUS_DSI_CMD_PRINT_KEYWORD "[dsi_cmd]"
-#define OPLUS_DSI_CMD_PRINT_BUF_SIZE 2048
+/* Match printk's practical line limit and stay under CONFIG_FRAME_WARN=2048. */
+#define OPLUS_DSI_CMD_PRINT_BUF_SIZE 1024
 
 #define OPLUS_PANEL_TIMINGS_MAX 5
 #define OPLUS_SEND_CMD_MAX 256
