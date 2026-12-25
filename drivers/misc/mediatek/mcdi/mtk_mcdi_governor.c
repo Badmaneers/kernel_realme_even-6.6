@@ -511,7 +511,7 @@ int mcdi_governor_select(int cpu, int cluster_idx)
 	struct cpuidle_driver *drv = cpuidle_get_driver();
 	s64 latency_req = cpuidle_governor_latency_req(cpu);
 	struct timespec64 uptime;
-	ktime_t delta_next;
+	ktime_t sleep_length;
 	unsigned long val;
 
 	if (!(drv->states[MCDI_STATE_CPU_OFF].flags & CPUIDLE_FLAG_RCU_IDLE))
@@ -561,7 +561,15 @@ int mcdi_governor_select(int cpu, int cluster_idx)
 	mcdi_sta->valid         = true;
 	mcdi_sta->enter_time_us = idle_get_current_time_us();
 
-	mcdi_sta->next_timer_us = ktime_to_us(tick_nohz_get_sleep_length(&delta_next));
+	/*
+	 * mcdi_governor_select() runs inside the cpuidle driver's .enter()
+	 * path after the core governor has already finalized tick state.
+	 * Calling tick_nohz_get_sleep_length() here leaves
+	 * ts->timer_expires_base set and triggers WARN_ON_ONCE() on idle
+	 * exit/re-entry.
+	 */
+	sleep_length = ktime_sub(tick_nohz_get_next_hrtimer(), ktime_get());
+	mcdi_sta->next_timer_us = sleep_length > 0 ? ktime_to_us(sleep_length) : 0;
 
 	mcdi_sta->predict_us    = mcdi_sta->next_timer_us;
 
