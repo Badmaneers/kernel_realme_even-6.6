@@ -291,6 +291,17 @@ static int mt_usb_role_sx_set(struct usb_role_switch *sw, enum usb_role role)
 	dev_info(dev, "role_sx_set role %d, latest_role: %d\n",
 		role, otg_sx->latest_role);
 
+	if (role == USB_ROLE_DEVICE && mtk_musb &&
+	    (otg_sx->sw_state & MUSB_VBUS_VALID) &&
+	    atomic_cmpxchg(&c25_usb_reattach, 1, 0) == 1) {
+		dev_info(dev,
+			 "c25: re-attaching USB after Charger_Detect_Release (sw_state=0x%x ready=%d connected=%d)\n",
+			 otg_sx->sw_state, mtk_musb->is_ready,
+			 mtk_musb->usb_connected);
+		mt_usb_role_sx_set(sw, USB_ROLE_NONE);
+		msleep(150);
+	}
+
 	/* Avoid transit from HOST -> DEV with NONE state */
 	if ((role == USB_ROLE_DEVICE && otg_sx->latest_role == USB_ROLE_HOST) ||
 		(role == USB_ROLE_HOST && otg_sx->latest_role == USB_ROLE_DEVICE)) {

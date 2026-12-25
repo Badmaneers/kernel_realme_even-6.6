@@ -3151,6 +3151,8 @@ void Charger_Detect_Init(void)
 }
 EXPORT_SYMBOL(Charger_Detect_Init);
 
+atomic_t c25_usb_reattach = ATOMIC_INIT(0);
+
 void Charger_Detect_Release(void)
 {
 #if defined(CONFIG_OPLUS_CHG) || defined(OPLUS_FEATURE_CHG_BASIC)
@@ -3166,6 +3168,10 @@ void Charger_Detect_Release(void)
 	udelay(1);
 
 	usb_prepare_enable_clock(false);
+
+	atomic_set(&c25_usb_reattach, 1);
+	pr_info("c25: BC1.2 release; USB reattach pending (connected=%d)\n",
+		mtk_musb ? mtk_musb->usb_connected : -1);
 
 	DBG(0, "%s\n", __func__);
 }
@@ -4034,6 +4040,11 @@ void do_connection_work(struct work_struct *data)
 		usb_clk_state = OFF_TO_ON;
 		/* Set USB phy mode here. */
 		set_usb_phy_mode(PHY_MODE_USB_DEVICE);
+		pr_info("c25: usb_on phy 0x18=0x%x 0x68=0x%x 0x6c=0x%x devctl=0x%x power=0x%x\n",
+			USBPHY_READ32(0x18), USBPHY_READ32(0x68),
+			USBPHY_READ32(0x6c),
+			musb_readb(mtk_musb->mregs, MUSB_DEVCTL),
+			musb_readb(mtk_musb->mregs, MUSB_POWER));
 
 	} else if (mtk_musb->power && (usb_on == false)) {
 		/* Set USB phy mode to INVALID */

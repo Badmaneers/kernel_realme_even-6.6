@@ -72,4 +72,5 @@ extern int mt_usb_dual_role_changed(struct musb *musb);
 extern bool is_usb_rdy(void);
 extern void Charger_Detect_Init(void);
 extern void Charger_Detect_Release(void);
+extern atomic_t c25_usb_reattach;
 #endif
