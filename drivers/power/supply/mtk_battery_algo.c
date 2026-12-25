@@ -1398,8 +1398,10 @@ void fgr_int_end_flow(struct mtk_battery *gm, unsigned int intr_no)
 
 	set_kernel_soc(gm, algo->soc);
 	battery_set_property(gm, BAT_PROP_UISOC, algo->ui_soc);
+#ifndef OPLUS_FEATURE_CHG_BASIC
 	gauge_set_property(gm, GAUGE_PROP_RTC_UI_SOC,
 		(algo->ui_soc + 50) / 100);
+#endif
 
 	if (algo->soc <= 100)
 		gauge_set_property(gm, GAUGE_PROP_CON0_SOC, 100);
@@ -1768,8 +1770,10 @@ void fgr_set_int1(struct mtk_battery *gm)
 
 	set_kernel_soc(gm, algo->soc);
 	battery_set_property(gm, BAT_PROP_UISOC, algo->ui_soc);
+#ifndef OPLUS_FEATURE_CHG_BASIC
 	gauge_set_property(gm, GAUGE_PROP_RTC_UI_SOC,
 		(algo->ui_soc + 50) / 100);
+#endif
 
 	if (algo->soc <= 100)
 		gauge_set_property(gm, GAUGE_PROP_CON0_SOC, 100);

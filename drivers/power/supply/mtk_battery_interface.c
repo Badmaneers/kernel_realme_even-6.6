@@ -824,7 +824,9 @@ void battery_update(struct mtk_battery_manager *bm)
 				gauge_set_property(bm->gm1, GAUGE_PROP_RESET_FG_RTC, 0);
 				first++;
 			}
+#ifndef OPLUS_FEATURE_CHG_BASIC
 			gauge_set_property(bm->gm1, GAUGE_PROP_RTC_UI_SOC, real_uisoc);
+#endif
 		}
 
 		if (bm->gm1->fixed_bat_tmp != 0xffff)

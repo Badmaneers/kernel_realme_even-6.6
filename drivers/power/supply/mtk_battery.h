@@ -1502,6 +1502,10 @@ extern void reg_type_to_name(struct mtk_battery *gm, char *reg_type_name, unsign
 extern int battery_init(struct platform_device *pdev);
 extern int battery_psy_init(struct platform_device *pdev);
 extern struct mtk_battery *get_mtk_battery(void);
+#if defined(OPLUS_FEATURE_CHG_BASIC) && defined(CONFIG_OPLUS_CHARGER_MTK6769R)
+int oplus_get_rtc_ui_soc(void);
+int oplus_set_rtc_ui_soc(int value);
+#endif
 extern int battery_get_property(struct mtk_battery *gm, enum battery_property bp, int *val);
 extern int battery_get_int_property(struct mtk_battery *gm, enum battery_property bp);
 extern int battery_set_property(struct mtk_battery *gm, enum battery_property bp, int val);

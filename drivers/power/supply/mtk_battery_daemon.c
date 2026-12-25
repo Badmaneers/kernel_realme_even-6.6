@@ -4160,7 +4160,9 @@ static void mtk_battery_daemon_handler(struct mtk_battery *gm, void *nl_data,
 			rtc_ui_soc = 0;
 		}
 		if (gm->bm->gm_no <=1) {
+#ifndef OPLUS_FEATURE_CHG_BASIC
 			gauge_set_property(gm, GAUGE_PROP_RTC_UI_SOC, rtc_ui_soc);
+#endif
 
 			bm_debug(gm,
 				"[SK-%s] BATTERY_METER_CMD_SET_RTC_UI_SOC=%d\n",

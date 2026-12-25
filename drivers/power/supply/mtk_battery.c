@@ -325,6 +325,39 @@ static int meter_fg_30_get_battery_soc(void)
 	}
 }
 
+#ifdef CONFIG_OPLUS_CHARGER_MTK6769R
+/* Supply the MT6769 charger's RTC callbacks from the active gauge driver. */
+int oplus_get_rtc_ui_soc(void)
+{
+	int soc;
+	int ret;
+
+	if (!gmb || !gmb->is_probe_done)
+		return -ENODEV;
+
+	ret = gauge_get_property(gmb, GAUGE_PROP_RTC_UI_SOC, &soc);
+	if (ret < 0)
+		return ret;
+	if (soc < 0 || soc > 100)
+		return -EINVAL;
+
+	return soc;
+}
+
+int oplus_set_rtc_ui_soc(int value)
+{
+	int ret;
+
+	if (!gmb || !gmb->is_probe_done)
+		return -ENODEV;
+	if (value < 0 || value > 100)
+		return -EINVAL;
+
+	ret = gauge_set_property(gmb, GAUGE_PROP_RTC_UI_SOC, value);
+	return ret < 0 ? ret : value;
+}
+#endif
+
 static int meter_fg_30_get_average_current(void)
 {
 	int bat_current = 0;
