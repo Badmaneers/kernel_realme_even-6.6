@@ -366,8 +366,8 @@ extern uint8_t g_aucNvram_OnlyPreCal[];
 /* #define GLUE_BOW_DEVICE_NAME        "MT6620 802.11 AMP" */
 #define GLUE_BOW_DEVICE_NAME        "ampc0"
 
-#define WAKE_LOCK_RX_TIMEOUT                            300	/* ms */
-#define WAKE_LOCK_THREAD_WAKEUP_TIMEOUT                 50	/* ms */
+#define WAKE_LOCK_RX_TIMEOUT                            100	/* ms */
+#define WAKE_LOCK_THREAD_WAKEUP_TIMEOUT                 20	/* ms */
 
 #define IW_AUTH_CIPHER_GCMP128  0x00000040
 #define IW_AUTH_CIPHER_GCMP256  0x00000080
