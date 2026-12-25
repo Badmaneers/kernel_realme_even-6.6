@@ -1141,7 +1141,6 @@ static int disp_aal_update_dre3_sram(struct mtk_ddp_comp *comp,
 
 static void disp_aal_write_dre3_curve_full(struct mtk_ddp_comp *comp)
 {
-	void __iomem *dre3_va = disp_aal_dre3_va(comp);
 	uint32_t reg_value = 0, reg_mask = 0;
 	struct mtk_disp_aal *aal_data = comp_to_aal(comp);
 	struct mtk_ddp_comp *dmdp_aal = aal_data->comp_dmdp_aal;
@@ -1317,7 +1316,7 @@ static void disp_aal_dre3_reset_to_linear(struct mtk_ddp_comp *comp, int check)
 			/* write each block dre curve */
 			if (!disp_aal_dre3_write_linear_curve(aal_data,
 				dre3_gain, blk_x, blk_y, dre_blk_x_num, check)) {
-				AALERR("%s write_linear_curve error\n");
+				AALERR("write_linear_curve error\n");
 				return;
 			}
 		}
@@ -1325,7 +1324,7 @@ static void disp_aal_dre3_reset_to_linear(struct mtk_ddp_comp *comp, int check)
 	/* write each block dre curve last point */
 	if (!disp_aal_dre3_write_linear_curve16(aal_data,
 		dre3_gain, dre_blk_x_num, dre_blk_y_num, check))
-		AALERR("%s write_linear_curve16 error\n");
+		AALERR("write_linear_curve16 error\n");
 }
 
 static void disp_aal_init_dre3_curve(struct mtk_ddp_comp *comp)
@@ -2022,20 +2021,26 @@ static int disp_aal_set_dre3_curve(struct mtk_ddp_comp *comp,
 	struct cmdq_pkt *handle, const struct DISP_AAL_PARAM *param)
 {
 	struct mtk_disp_aal *aal_data = comp_to_aal(comp);
-	struct DISP_DRE30_PARAM dre30_gain;
+	struct DISP_DRE30_PARAM *dre30_gain;
+	int ret = 0;
 
 	AALFLOW_LOG("\n");
 	if (atomic_read(&aal_data->primary_data->change_to_dre30) == 0x3) {
-		if (copy_from_user(&dre30_gain, (struct DISP_DRE30_PARAM *)param->dre30_gain,
-				    sizeof(struct DISP_DRE30_PARAM)) == 0) {
+		dre30_gain = kmalloc(sizeof(*dre30_gain), GFP_KERNEL);
+		if (!dre30_gain)
+			return -ENOMEM;
+		if (copy_from_user(dre30_gain, (struct DISP_DRE30_PARAM *)param->dre30_gain,
+				    sizeof(*dre30_gain)) == 0) {
 			mutex_lock(&aal_data->primary_data->config_lock);
-			memcpy(&aal_data->primary_data->dre30_gain, &dre30_gain, sizeof(struct DISP_DRE30_PARAM));
+			memcpy(&aal_data->primary_data->dre30_gain, dre30_gain, sizeof(*dre30_gain));
 			mutex_unlock(&aal_data->primary_data->config_lock);
-		} else
-			return -1;
+		} else {
+			ret = -1;
+		}
+		kfree(dre30_gain);
 	}
 
-	return 0;
+	return ret;
 }
 
 int disp_aal_set_param(struct mtk_ddp_comp *comp, struct cmdq_pkt *handle,
@@ -2605,7 +2610,6 @@ int disp_aal_act_set_ess20_spect_param(struct mtk_ddp_comp *comp, void *data)
 int disp_aal_act_init_dre30(struct mtk_ddp_comp *comp, void *data)
 {
 	struct mtk_disp_aal *aal_data = comp_to_aal(comp);
-	struct DISP_DRE30_INIT *init_dre3;
 
 	if (aal_data->primary_data->aal_fo->mtk_dre30_support) {
 		AALFLOW_LOG("\n");
