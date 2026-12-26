@@ -2002,6 +2002,9 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 	/* Make sure the clock is ready before read register */
 	mb();
 	if (mtk_i2c_readw(i2c, OFFSET_TIMING) == 0 ||
+		(i2c->ch_offset_i2c == i2c->i2c_offset_ap &&
+		 (!(mtk_i2c_readw(i2c, OFFSET_MCU_INTR) & I2C_MCU_INTR_EN) ||
+		  (mtk_i2c_readw(i2c, OFFSET_START) & I2C_RESUME_ARBIT))) ||
 		(isDMA && readl(i2c->pdmabase + OFFSET_CON) == I2C_DMA_CON_DEFAULT_VALUE)) {
 		mtk_i2c_init_hw(i2c);
 	} else if (isDMA && i2c->dev_comp->dma_ver == DMA_HW_VERSION2 &&
@@ -2260,6 +2263,9 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 		if (left_num >= 1)
 			start_reg |= I2C_RS_MUL_CNFG;
 	}
+	/* Match legacy 4.19 i2c-mtk: ensure AP MCU intr routing is armed right before start */
+	if (i2c->ch_offset_i2c == i2c->i2c_offset_ap)
+		mtk_i2c_writew(i2c, I2C_MCU_INTR_EN, OFFSET_MCU_INTR);
 	/* flush before sending i2c start */
 	mb();
 	if ((i2c->ch_offset_i2c == i2c->i2c_offset_scp) &&
@@ -2352,13 +2358,18 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 		intr_mask = mtk_i2c_readw(i2c, OFFSET_INTR_MASK);
 		mtk_i2c_writew(i2c, 0, OFFSET_INTR_MASK);
 		if (i2c->ch_offset_i2c != 0) {
+			mtk_i2c_writew_shadow(i2c, I2C_CHN_CLR_FLAG, OFFSET_START);
 			mtk_i2c_writew_shadow(i2c, I2C_FSM_RST | I2C_SOFT_RST, OFFSET_SOFTRESET);
 			udelay(50);
+			mtk_i2c_writew_shadow(i2c, I2C_CHN_CLR_FLAG, OFFSET_SOFTRESET);
 			intr_stat_reg_chn = mtk_i2c_readw_shadow(i2c, OFFSET_INTR_STAT);
 			if (intr_stat_reg_chn & I2C_CONFERR)
 				mtk_i2c_writew_shadow(i2c, I2C_CONFERR, OFFSET_INTR_STAT);
 		}
-		dev_info(i2c->dev, "addr: %x, transfer timeout\n", msgs->addr);
+		dev_info(i2c->dev, "addr: %x, transfer timeout (mcu_intr=0x%x, shadow_mdma=0x%x)\n",
+			 msgs->addr,
+			 mtk_i2c_readw(i2c, OFFSET_MCU_INTR),
+			 mtk_i2c_readw_shadow(i2c, OFFSET_MULTI_DMA));
 		mtk_i2c_dump_reg(i2c);
 		mtk_i2c_gpio_dump(i2c);
 		if (i2c->ch_offset_i2c) {
@@ -2384,9 +2395,12 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 		i2c->last_addr = mtk_i2c_readw(i2c, OFFSET_SLAVE_ADDR1);
 		dev_info(i2c->dev, "addr: %x, transfer ACK error\n", msgs->addr);
 		if (i2c->ch_offset_i2c != 0) {
+			mtk_i2c_writew_shadow(i2c, I2C_CHN_CLR_FLAG, OFFSET_START);
 			mtk_i2c_writew_shadow(i2c, I2C_FSM_RST | I2C_SOFT_RST,
 					      OFFSET_SOFTRESET);
 			udelay(50);
+			mtk_i2c_writew_shadow(i2c, I2C_CHN_CLR_FLAG,
+					      OFFSET_SOFTRESET);
 			intr_stat_reg_chn = mtk_i2c_readw_shadow(i2c, OFFSET_INTR_STAT);
 			if (intr_stat_reg_chn & I2C_CONFERR)
 				mtk_i2c_writew_shadow(i2c, I2C_CONFERR,
