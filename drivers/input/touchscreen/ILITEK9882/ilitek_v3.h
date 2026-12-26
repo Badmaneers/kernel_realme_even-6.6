@@ -934,6 +934,7 @@ struct ilitek_ts_data {
 	char *md_name;
 	char *md_fw_filp_path;
 	char *md_fw_rq_path;
+	char *md_fw_rq_path_alt;
 	char *md_ini_path;
 	char *md_ini_rq_path;
 	u8 *md_fw_ili;

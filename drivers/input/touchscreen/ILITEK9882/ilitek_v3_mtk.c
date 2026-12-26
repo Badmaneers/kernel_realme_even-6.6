@@ -548,9 +548,9 @@ static int ilitek_plat_probe(void)
 		ILI_ERR("ILITEK Driver probe failed\n");
 		ili_irq_unregister();
 		if (gpio_is_valid(ilits->tp_int))
-			gpio_free(ilits->tp_int);
+			devm_gpio_free(ilits->dev, ilits->tp_int);
 		if (gpio_is_valid(ilits->tp_rst))
-			gpio_free(ilits->tp_rst);
+			devm_gpio_free(ilits->dev, ilits->tp_rst);
 		return -ENODEV;
 	}
 

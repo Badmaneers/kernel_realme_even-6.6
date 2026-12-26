@@ -921,15 +921,27 @@ static bool ili_is_2076x_project(void)
 void ili_update_tp_module_info(void)
 {
 	bool is_20761 = ili_is_2076x_project();
+	bool is_7807s;
 
-	if (saved_command_line &&
-	    (strstr(saved_command_line, "ilt7807s") || strstr(saved_command_line, "ili7807s"))) {
+	if (ilits->chip && ilits->chip->id == ILI7807_CHIP) {
+		is_7807s = true;
+	} else if (ilits->chip && ilits->chip->id == ILI9882_CHIP) {
+		is_7807s = false;
+	} else {
+		is_7807s = saved_command_line &&
+			(strstr(saved_command_line, "ilt7807s") ||
+			 strstr(saved_command_line, "ili7807s"));
+	}
+
+	if (is_7807s) {
 		ilits->md_name = "HLT_ILI7807S";
 		ilits->md_fw_filp_path = is_20761 ?
 			"/odm/firmware/" ILI7807S_HLT_20761_FW_PATH :
 			"/odm/firmware/" ILI7807S_HLT_2167A_FW_PATH;
 		ilits->md_fw_rq_path = is_20761 ?
 			ILI7807S_HLT_20761_FW_PATH : ILI7807S_HLT_2167A_FW_PATH;
+		ilits->md_fw_rq_path_alt = is_20761 ?
+			ILI7807S_HLT_2167A_FW_PATH : ILI7807S_HLT_20761_FW_PATH;
 		ilits->md_ini_path = DEF_INI_NAME_PATH;
 		ilits->md_ini_rq_path = is_20761 ?
 			ILI7807S_HLT_20761_INI_PATH : ILI7807S_HLT_2167A_INI_PATH;
@@ -943,6 +955,8 @@ void ili_update_tp_module_info(void)
 			"/odm/firmware/" ILI9882N_TRULY_2167A_FW_PATH;
 		ilits->md_fw_rq_path = is_20761 ?
 			ILI9882N_TRULY_20761_FW_PATH : ILI9882N_TRULY_2167A_FW_PATH;
+		ilits->md_fw_rq_path_alt = is_20761 ?
+			ILI9882N_TRULY_2167A_FW_PATH : ILI9882N_TRULY_20761_FW_PATH;
 		ilits->md_ini_path = DEF_INI_NAME_PATH;
 		ilits->md_ini_rq_path = is_20761 ?
 			ILI9882N_TRULY_20761_INI_PATH : ILI9882N_TRULY_2167A_INI_PATH;
@@ -1010,8 +1024,13 @@ int ili_tddi_init(void)
 		return -ENODEV;
 	}
 
-	if (ili_ic_get_info() < 0)
+	if (ili_ic_get_info() < 0) {
 		ILI_ERR("Chip info is incorrect\n");
+		return -ENODEV;
+	}
+
+	/* Re-select firmware module using actual hardware chip ID (0x7807 vs 0x9882) */
+	ili_update_tp_module_info();
 
 	ili_node_init();
 
