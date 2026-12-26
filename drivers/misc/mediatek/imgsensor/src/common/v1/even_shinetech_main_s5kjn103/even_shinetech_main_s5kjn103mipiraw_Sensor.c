@@ -95,17 +95,17 @@ static struct imgsensor_info_struct imgsensor_info = {
 		.mipi_pixel_rate = 320000000,
 	},
 
-	.cap = {
+	.cap = { /* TEMP TEST: 8160x6144 @10fps fullsize 50MP */
 		.pclk = 560000000,
-		.linelength = 5096,
-		.framelength = 3654,
+		.linelength = 8688,
+		.framelength = 6400,
 		.startx = 0,
 		.starty = 0,
-		.grabwindow_width = 4080,
-		.grabwindow_height = 3072,
+		.grabwindow_width = 8160,
+		.grabwindow_height = 6144,
 		.mipi_data_lp2hs_settle_dc = 85,
-		.max_framerate = 300,
-		.mipi_pixel_rate = 662400000,
+		.max_framerate = 100,
+		.mipi_pixel_rate = 556800000,
 	},
 
 	.normal_video = { /*4000*2252@30fps*/
@@ -173,6 +173,19 @@ static struct imgsensor_info_struct imgsensor_info = {
 		.mipi_pixel_rate = 320000000,
 	},
 
+	.custom3 = { /* 8160x6144 @10fps fullsize 50MP 4-lane D-PHY */
+		.pclk = 560000000,
+		.linelength = 8688,
+		.framelength = 6400,
+		.startx = 0,
+		.starty = 0,
+		.grabwindow_width = 8160,
+		.grabwindow_height = 6144,
+		.mipi_data_lp2hs_settle_dc = 85,
+		.max_framerate = 100,
+		.mipi_pixel_rate = 556800000,
+	},
+
 	.margin = 10,		/* sensor framelength & shutter margin */
 	.min_shutter = 4,	/* min shutter */
 
@@ -197,13 +210,14 @@ static struct imgsensor_info_struct imgsensor_info = {
 	.slim_video_delay_frame = 1,	/* enter slim video delay frame num */
 	.custom1_delay_frame = 1,	/* enter custom1 delay frame num */
 	.custom2_delay_frame = 1,	/* enter custom2 delay frame num */
+	.custom3_delay_frame = 2,	/* enter custom3 (50MP) delay frame num */
 	.frame_time_delay_frame = 2,
 
 	.isp_driving_current = ISP_DRIVING_6MA,
 	.sensor_interface_type = SENSOR_INTERFACE_TYPE_MIPI,
 	.mipi_sensor_type = MIPI_OPHY_NCSI2, /* 0,MIPI_OPHY_NCSI2; 1,MIPI_OPHY_CSI2 */
 	.mipi_settle_delay_mode = 1,
-	.sensor_output_dataformat = SENSOR_OUTPUT_FORMAT_RAW_Gb,
+	.sensor_output_dataformat = SENSOR_OUTPUT_FORMAT_RAW_4CELL_BAYER_Gb,
 	.mclk = 24, /* mclk value, suggest 24 or 26 for 24Mhz or 26Mhz */
 	.mipi_lane_num = SENSOR_MIPI_4_LANE,
 	.i2c_addr_table = {0x5a, 0xff},
@@ -226,14 +240,15 @@ static struct imgsensor_struct imgsensor = {
 };
 
 /* Sensor output window information */
-static struct SENSOR_WINSIZE_INFO_STRUCT imgsensor_winsize_info[7] = {
-	{4080, 3072,  0, 0, 4080, 3072, 2040, 1536, 0, 0, 2040, 1536, 0, 0, 2040, 1536}, /* Preview*/
-	{4080, 3072,  0, 0, 4080, 3072, 4080, 3072, 0, 0, 4080, 3072, 0, 0, 4080, 3072}, /* capture */
-	{4080, 3072,  0, 388, 4080, 2296, 4080, 2296, 0, 0, 4080, 2296, 0, 0, 4080, 2296}, /* normal video */
-	{4080, 3072,  120, 456, 3840, 2160, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 1920, 1080}, /* hs_video */
-	{4080, 3072,  120, 456, 3840, 2160, 1280, 720, 0, 0, 1280, 720, 0, 0, 1280, 720}, /* slim video */
-	{4080, 3072,  0, 0, 4080, 3072, 4080, 3072, 0, 0, 4080, 3072, 0, 0, 4080, 3072}, /* custom1 */
-	{4080, 3072,  0, 0, 4080, 3072, 2040, 1536, 0, 0, 2040, 1536, 0, 0, 2040, 1536}, /* custom2 */
+static struct SENSOR_WINSIZE_INFO_STRUCT imgsensor_winsize_info[8] = {
+	{8160, 6144,  0, 0, 8160, 6144, 2040, 1536, 0, 0, 2040, 1536, 0, 0, 2040, 1536}, /* Preview*/
+	{8160, 6144,  0, 0, 8160, 6144, 8160, 6144, 0, 0, 8160, 6144, 0, 0, 8160, 6144}, /* capture TEMP 50MP */
+	{8160, 6144,  0, 776, 8160, 4592, 4080, 2296, 0, 0, 4080, 2296, 0, 0, 4080, 2296}, /* normal video */
+	{8160, 6144,  240, 912, 7680, 4320, 1920, 1080, 0, 0, 1920, 1080, 0, 0, 1920, 1080}, /* hs_video */
+	{8160, 6144,  240, 912, 7680, 4320, 1280, 720, 0, 0, 1280, 720, 0, 0, 1280, 720}, /* slim video */
+	{8160, 6144,  0, 0, 8160, 6144, 4080, 3072, 0, 0, 4080, 3072, 0, 0, 4080, 3072}, /* custom1 */
+	{8160, 6144,  0, 0, 8160, 6144, 2040, 1536, 0, 0, 2040, 1536, 0, 0, 2040, 1536}, /* custom2 */
+	{8160, 6144,  0, 0, 8160, 6144, 8160, 6144, 0, 0, 8160, 6144, 0, 0, 8160, 6144}, /* custom3 50MP */
 };
 
 /*VC1 for HDR(DT=0X35), VC2 for PDAF(DT=0X30), unit : 10bit */
@@ -990,7 +1005,7 @@ static kal_uint16 table_write_cmos_sensor(kal_uint16 *para, kal_uint32 len)
 	return 0;
 }
 
-static kal_uint16 even_shinetech_s5kjn103_capture_setting[] = {
+static __maybe_unused kal_uint16 even_shinetech_s5kjn103_capture_setting[] = {
 	0x6028, 0x2400,
 	0x602A, 0x1A28,
 	0x6F12, 0x4C00,
@@ -2927,6 +2942,309 @@ static void sensor_init(void)
 	LOG_INF("sensor_init End\n");
 }	/*	  sensor_init  */
 
+static kal_uint16 even_shinetech_s5kjn103_custom3_setting[] = {
+    //v0.4k(Set)Shine
+    //8160x6144 10fps 1392Mbps/lane
+    //Reference DPHY
+    //4lane DPHY setting
+    //Summary   Fullsize 8160x6144
+    //ExtClk :  24  MHz
+    //Vt_pix_clk :  560     MHz
+    //MIPI_output_speed :   1392.0  Mbps/lane
+    //Crop_Width :  8192    px
+    //Crop_Height : 6176    px
+    //Output_Width :    8160    px  Correct
+    //Output_Height :   6144    px  Correct
+    //Frame rate :  10.07   fps
+    //Output format :   Raw10
+    //H-size :  8688    px
+    //H-blank : 528 px
+    //V-size :  6400    line
+    //V-blank : 256 line
+    //V-blank time :    3.97    ms
+    //Tail X :  0
+    //Tail Y :  0       0
+    //Lane :    4   lane
+    //First Pixel : Gr  First
+    0x6028, 0x2400,
+    0x602A, 0x1A28,
+    0x6F12, 0x4C00,
+    0x602A, 0x065A,
+    0x6F12, 0x0000,
+    0x602A, 0x139E,
+    0x6F12, 0x0400,
+    0x602A, 0x139C,
+    0x6F12, 0x0100,
+    0x602A, 0x13A0,
+    0x6F12, 0x0500,
+    0x6F12, 0x0120,
+    0x602A, 0x2072,
+    0x6F12, 0x0101,
+    0x602A, 0x1A64,
+    0x6F12, 0x0001,
+    0x6F12, 0x0000,
+    0x602A, 0x19E6,
+    0x6F12, 0x0200,
+    0x602A, 0x1A30,
+    0x6F12, 0x3403,
+    0x602A, 0x19FC,
+    0x6F12, 0x0700,
+    0x602A, 0x19F4,
+    0x6F12, 0x0707,
+    0x602A, 0x19F8,
+    0x6F12, 0x0B0B,
+    0x602A, 0x1B26,
+    0x6F12, 0x6F80,
+    0x6F12, 0xA060,
+    0x602A, 0x1A3C,
+    0x6F12, 0x8207,
+    0x602A, 0x1A48,
+    0x6F12, 0x8207,
+    0x602A, 0x1444,
+    0x6F12, 0x2000,
+    0x6F12, 0x2000,
+    0x602A, 0x144C,
+    0x6F12, 0x3F00,
+    0x6F12, 0x3F00,
+    0x602A, 0x7F6C,
+    0x6F12, 0x0100,
+    0x6F12, 0x2F00,
+    0x6F12, 0xFA00,
+    0x6F12, 0x2400,
+    0x6F12, 0xE500,
+    0x602A, 0x0650,
+    0x6F12, 0x0600,
+    0x602A, 0x0654,
+    0x6F12, 0x0000,
+    0x602A, 0x1A46,
+    0x6F12, 0x8500,
+    0x602A, 0x1A52,
+    0x6F12, 0x9800,
+    0x602A, 0x0674,
+    0x6F12, 0x0500,
+    0x6F12, 0x0500,
+    0x6F12, 0x0500,
+    0x6F12, 0x0500,
+    0x602A, 0x0668,
+    0x6F12, 0x0800,
+    0x6F12, 0x0800,
+    0x6F12, 0x0800,
+    0x6F12, 0x0800,
+    0x602A, 0x0684,
+    0x6F12, 0x4001,
+    0x602A, 0x0688,
+    0x6F12, 0x4001,
+    0x602A, 0x147C,
+    0x6F12, 0x0400,
+    0x602A, 0x1480,
+    0x6F12, 0x0400,
+    0x602A, 0x19F6,
+    0x6F12, 0x0404,
+    0x602A, 0x0812,
+    0x6F12, 0x0000,
+    0x602A, 0x1A02,
+    0x6F12, 0x1800,
+    0x602A, 0x2148,
+    0x6F12, 0x0100,
+    0x602A, 0x2042,
+    0x6F12, 0x1A00,
+    0x602A, 0x0874,
+    0x6F12, 0x0106,
+    0x602A, 0x09C0,
+    0x6F12, 0x4000,
+    0x602A, 0x09C4,
+    0x6F12, 0x4000,
+    0x602A, 0x19FE,
+    0x6F12, 0x0C1C,
+    0x602A, 0x4D92,
+    0x6F12, 0x0000,
+    0x602A, 0x84C8,
+    0x6F12, 0x0000,
+    0x602A, 0x4D94,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x602A, 0x3570,
+    0x6F12, 0x0000,
+    0x602A, 0x3574,
+    0x6F12, 0x7306,
+    0x602A, 0x21E4,
+    0x6F12, 0x0400,
+    0x602A, 0x21EC,
+    0x6F12, 0x6902,
+    0x602A, 0x2080,
+    0x6F12, 0x0100,
+    0x6F12, 0xFF00,
+    0x6F12, 0x0002,
+    0x6F12, 0x0001,
+    0x6F12, 0x0002,
+    0x6F12, 0xD244,
+    0x6F12, 0xD244,
+    0x6F12, 0x14F4,
+    0x6F12, 0x101C,
+    0x6F12, 0x0D1C,
+    0x6F12, 0x54F4,
+    0x602A, 0x20BA,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x602A, 0x120E,
+    0x6F12, 0x1000,
+    0x602A, 0x212E,
+    0x6F12, 0x0200,
+    0x602A, 0x13AE,
+    0x6F12, 0x0100,
+    0x602A, 0x0718,
+    0x6F12, 0x0000,
+    0x602A, 0x0710,
+    0x6F12, 0x0010,
+    0x6F12, 0x0201,
+    0x6F12, 0x0800,
+    0x602A, 0x1B5C,
+    0x6F12, 0x0000,
+    0x602A, 0x0786,
+    0x6F12, 0x1401,
+    0x602A, 0x2022,
+    0x6F12, 0x0500,
+    0x6F12, 0x0500,
+    0x602A, 0x1360,
+    0x6F12, 0x0000,
+    0x602A, 0x1376,
+    0x6F12, 0x0000,
+    0x6F12, 0x6038,
+    0x6F12, 0x7038,
+    0x6F12, 0x8038,
+    0x602A, 0x1386,
+    0x6F12, 0x0B00,
+    0x602A, 0x06FA,
+    0x6F12, 0x1000,
+    0x602A, 0x4A94,
+    0x6F12, 0x0400,
+    0x6F12, 0x0400,
+    0x6F12, 0x0400,
+    0x6F12, 0x0400,
+    0x6F12, 0x0800,
+    0x6F12, 0x0800,
+    0x6F12, 0x0800,
+    0x6F12, 0x0800,
+    0x6F12, 0x0400,
+    0x6F12, 0x0400,
+    0x6F12, 0x0400,
+    0x6F12, 0x0400,
+    0x6F12, 0x0800,
+    0x6F12, 0x0800,
+    0x6F12, 0x0800,
+    0x6F12, 0x0800,
+    0x602A, 0x0A76,
+    0x6F12, 0x1000,
+    0x602A, 0x0AEE,
+    0x6F12, 0x1000,
+    0x602A, 0x0B66,
+    0x6F12, 0x1000,
+    0x602A, 0x0BDE,
+    0x6F12, 0x1000,
+    0x602A, 0x0BE8,
+    0x6F12, 0x5000,
+    0x6F12, 0x5000,
+    0x602A, 0x0C56,
+    0x6F12, 0x1000,
+    0x602A, 0x0C60,
+    0x6F12, 0x5000,
+    0x6F12, 0x5000,
+    0x602A, 0x0CB6,
+    0x6F12, 0x0000,
+    0x602A, 0x0CF2,
+    0x6F12, 0x0001,
+    0x602A, 0x0CF0,
+    0x6F12, 0x0101,
+    0x602A, 0x11B8,
+    0x6F12, 0x0000,
+    0x602A, 0x11F6,
+    0x6F12, 0x0010,
+    0x602A, 0x4A74,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x602A, 0x218E,
+    0x6F12, 0x0000,
+    0x602A, 0x2268,
+    0x6F12, 0xF279,
+    0x602A, 0x5006,
+    0x6F12, 0x0000,
+    0x602A, 0x500E,
+    0x6F12, 0x0100,
+    0x602A, 0x4E70,
+    0x6F12, 0x2062,
+    0x6F12, 0x5501,
+    0x602A, 0x06DC,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6F12, 0x0000,
+    0x6028, 0x4000,
+    0xF46A, 0xAE80,
+    0x0344, 0x0000,
+    0x0346, 0x0000,
+    0x0348, 0x1FFF,
+    0x034A, 0x181F,
+    0x034C, 0x1FE0,
+    0x034E, 0x1800,
+    0x0350, 0x0010,
+    0x0352, 0x0010,
+    0x0900, 0x0111,
+    0x0380, 0x0001,
+    0x0382, 0x0001,
+    0x0384, 0x0001,
+    0x0386, 0x0001,
+    0x0110, 0x1002,
+    0x0114, 0x0300,
+    0x0116, 0x3000,
+    0x0136, 0x1800,
+    0x013E, 0x0000,
+    0x0300, 0x0006,
+    0x0302, 0x0001,
+    0x0304, 0x0004,
+    0x0306, 0x008C,
+    0x0308, 0x0008,
+    0x030A, 0x0001,
+    0x030C, 0x0000,
+    0x030E, 0x0004,
+    0x0310, 0x0074,
+    0x0312, 0x0000,
+    0x080E, 0x0000,
+    0x0340, 0x1900,
+    0x0342, 0x21F0,
+    0x0702, 0x0000,
+    0x0202, 0x0100,
+    0x0200, 0x0100,
+    0x0D00, 0x0100,
+    0x0D02, 0x0001,
+    0x0D04, 0x0002,
+    0x6226, 0x0000,
+};
+
 static void preview_setting(void)
 {
 	LOG_INF("preview_setting Start\n");
@@ -2940,8 +3258,8 @@ static void preview_setting(void)
 static void capture_setting(kal_uint16 currefps)
 {
 	LOG_INF("%s 30 fps E! currefps:%d\n", __func__, currefps);
-	table_write_cmos_sensor(even_shinetech_s5kjn103_capture_setting,
-		sizeof(even_shinetech_s5kjn103_capture_setting)/sizeof(kal_uint16));
+	table_write_cmos_sensor(even_shinetech_s5kjn103_custom3_setting,
+		sizeof(even_shinetech_s5kjn103_custom3_setting)/sizeof(kal_uint16));
 	LOG_INF("%s 30 fpsX\n", __func__);
 }
 
@@ -2986,6 +3304,14 @@ static void custom2_setting(void)
 	/*************MIPI output setting************/
 	table_write_cmos_sensor(even_shinetech_s5kjn103_custom2_setting,
 		sizeof(even_shinetech_s5kjn103_custom2_setting)/sizeof(kal_uint16));
+	LOG_INF("X");
+}
+
+static void custom3_setting(void)
+{
+	LOG_INF("%s 50MP 8160x6144 E!\n", __func__);
+	table_write_cmos_sensor(even_shinetech_s5kjn103_custom3_setting,
+		sizeof(even_shinetech_s5kjn103_custom3_setting)/sizeof(kal_uint16));
 	LOG_INF("X");
 }
 
@@ -3339,6 +3665,26 @@ static kal_uint32 custom2(MSDK_SENSOR_EXPOSURE_WINDOW_STRUCT *image_window,
 	return ERROR_NONE;
 }	/* custom2 */
 
+static kal_uint32 custom3(MSDK_SENSOR_EXPOSURE_WINDOW_STRUCT *image_window,
+			  MSDK_SENSOR_CONFIG_STRUCT *sensor_config_data)
+{
+	LOG_INF("%s 50MP 8160x6144.\n", __func__);
+
+	spin_lock(&imgsensor_drv_lock);
+	imgsensor.sensor_mode = IMGSENSOR_MODE_CUSTOM3;
+	imgsensor.pclk = imgsensor_info.custom3.pclk;
+	imgsensor.line_length = imgsensor_info.custom3.linelength;
+	imgsensor.frame_length = imgsensor_info.custom3.framelength;
+	imgsensor.min_frame_length = imgsensor_info.custom3.framelength;
+	imgsensor.autoflicker_en = KAL_FALSE;
+	spin_unlock(&imgsensor_drv_lock);
+	custom3_setting();
+
+	set_mirror_flip(imgsensor.mirror);
+
+	return ERROR_NONE;
+}	/* custom3 */
+
 static kal_uint32
 get_resolution(MSDK_SENSOR_RESOLUTION_INFO_STRUCT *sensor_resolution)
 {
@@ -3378,6 +3724,11 @@ get_resolution(MSDK_SENSOR_RESOLUTION_INFO_STRUCT *sensor_resolution)
 	sensor_resolution->SensorCustom2Height =
 		imgsensor_info.custom2.grabwindow_height;
 
+	sensor_resolution->SensorCustom3Width =
+		imgsensor_info.custom3.grabwindow_width;
+	sensor_resolution->SensorCustom3Height =
+		imgsensor_info.custom3.grabwindow_height;
+
 		return ERROR_NONE;
 } /* get_resolution */
 
@@ -3410,6 +3761,7 @@ static kal_uint32 get_info(enum MSDK_SCENARIO_ID_ENUM scenario_id,
 		imgsensor_info.slim_video_delay_frame;
 	sensor_info->Custom1DelayFrame = imgsensor_info.custom1_delay_frame;
 	sensor_info->Custom2DelayFrame = imgsensor_info.custom2_delay_frame;
+	sensor_info->Custom3DelayFrame = imgsensor_info.custom3_delay_frame;
 
 	sensor_info->SensorMasterClockSwitch = 0; /* not use */
 	sensor_info->SensorDrivingCurrent = imgsensor_info.isp_driving_current;
@@ -3502,6 +3854,14 @@ static kal_uint32 get_info(enum MSDK_SCENARIO_ID_ENUM scenario_id,
 			imgsensor_info.custom2.mipi_data_lp2hs_settle_dc;
 		break;
 
+	case MSDK_SCENARIO_ID_CUSTOM3:
+		sensor_info->SensorGrabStartX = imgsensor_info.custom3.startx;
+		sensor_info->SensorGrabStartY = imgsensor_info.custom3.starty;
+
+		sensor_info->MIPIDataLowPwr2HighSpeedSettleDelayCount =
+			imgsensor_info.custom3.mipi_data_lp2hs_settle_dc;
+		break;
+
 		default:
 		sensor_info->SensorGrabStartX = imgsensor_info.pre.startx;
 		sensor_info->SensorGrabStartY = imgsensor_info.pre.starty;
@@ -3544,6 +3904,9 @@ static kal_uint32 control(enum MSDK_SCENARIO_ID_ENUM scenario_id,
 		break;
 	case MSDK_SCENARIO_ID_CUSTOM2:
 		custom2(image_window, sensor_config_data);
+		break;
+	case MSDK_SCENARIO_ID_CUSTOM3:
+		custom3(image_window, sensor_config_data);
 		break;
 	default:
 		LOG_INF("Error ScenarioId setting");
@@ -3715,6 +4078,22 @@ static kal_uint32 set_max_framerate_by_scenario(
 		if (imgsensor.frame_length > imgsensor.shutter)
 			set_dummy();
 		break;
+	case MSDK_SCENARIO_ID_CUSTOM3:
+		frame_length = imgsensor_info.custom3.pclk / framerate * 10
+				/ imgsensor_info.custom3.linelength;
+		spin_lock(&imgsensor_drv_lock);
+		imgsensor.dummy_line =
+			(frame_length > imgsensor_info.custom3.framelength)
+			? (frame_length - imgsensor_info.custom3.framelength)
+			: 0;
+		imgsensor.frame_length =
+			imgsensor_info.custom3.framelength
+			+ imgsensor.dummy_line;
+		imgsensor.min_frame_length = imgsensor.frame_length;
+		spin_unlock(&imgsensor_drv_lock);
+		if (imgsensor.frame_length > imgsensor.shutter)
+			set_dummy();
+		break;
 	default:  /*coding with  preview scenario by default*/
 		frame_length = imgsensor_info.pre.pclk / framerate * 10
 			/ imgsensor_info.pre.linelength;
@@ -3762,6 +4141,9 @@ static kal_uint32 get_default_framerate_by_scenario(
 		break;
 	case MSDK_SCENARIO_ID_CUSTOM2:
 		*framerate = imgsensor_info.custom2.max_framerate;
+		break;
+	case MSDK_SCENARIO_ID_CUSTOM3:
+		*framerate = imgsensor_info.custom3.max_framerate;
 		break;
 	default:
 		break;
@@ -3885,6 +4267,10 @@ static kal_uint32 feature_control(MSDK_SENSOR_FEATURE_ENUM feature_id,
 				*(MUINT32 *)(uintptr_t)(*(feature_data + 1))
 						= imgsensor_info.custom2.pclk;
 				break;
+		case MSDK_SCENARIO_ID_CUSTOM3:
+				*(MUINT32 *)(uintptr_t)(*(feature_data + 1))
+						= imgsensor_info.custom3.pclk;
+				break;
 		case MSDK_SCENARIO_ID_CAMERA_PREVIEW:
 		default:
 				*(MUINT32 *)(uintptr_t)(*(feature_data + 1))
@@ -3923,6 +4309,11 @@ static kal_uint32 feature_control(MSDK_SENSOR_FEATURE_ENUM feature_id,
 				*(MUINT32 *)(uintptr_t)(*(feature_data + 1))
 						= (imgsensor_info.custom2.framelength << 16)
 								 + imgsensor_info.custom2.linelength;
+				break;
+		case MSDK_SCENARIO_ID_CUSTOM3:
+				*(MUINT32 *)(uintptr_t)(*(feature_data + 1))
+						= (imgsensor_info.custom3.framelength << 16)
+								 + imgsensor_info.custom3.linelength;
 				break;
 		case MSDK_SCENARIO_ID_CAMERA_PREVIEW:
 		default:
@@ -4039,6 +4430,11 @@ static kal_uint32 feature_control(MSDK_SENSOR_FEATURE_ENUM feature_id,
 			(void *)&imgsensor_winsize_info[6],
 			sizeof(struct SENSOR_WINSIZE_INFO_STRUCT));
 			break;
+		case MSDK_SCENARIO_ID_CUSTOM3:
+			memcpy((void *)wininfo,
+			(void *)&imgsensor_winsize_info[7],
+			sizeof(struct SENSOR_WINSIZE_INFO_STRUCT));
+			break;
 		case MSDK_SCENARIO_ID_CAMERA_PREVIEW:
 		default:
 			memcpy((void *)wininfo,
@@ -4091,6 +4487,9 @@ static kal_uint32 feature_control(MSDK_SENSOR_FEATURE_ENUM feature_id,
 			*(MUINT32 *)(uintptr_t)(*(feature_data+1)) = 1;
 			break;
 		case MSDK_SCENARIO_ID_CUSTOM2:
+			*(MUINT32 *)(uintptr_t)(*(feature_data+1)) = 0;
+			break;
+		case MSDK_SCENARIO_ID_CUSTOM3:
 			*(MUINT32 *)(uintptr_t)(*(feature_data+1)) = 0;
 			break;
 		case MSDK_SCENARIO_ID_CAMERA_PREVIEW:
@@ -4188,6 +4587,10 @@ static kal_uint32 feature_control(MSDK_SENSOR_FEATURE_ENUM feature_id,
 		case MSDK_SCENARIO_ID_CUSTOM2:
 			*(MUINT32 *)(uintptr_t)(*(feature_data + 1))
 				= imgsensor_info.custom2.mipi_pixel_rate;
+			break;
+		case MSDK_SCENARIO_ID_CUSTOM3:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1))
+				= imgsensor_info.custom3.mipi_pixel_rate;
 			break;
 		case MSDK_SCENARIO_ID_CAMERA_PREVIEW:
 		default:
