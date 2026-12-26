@@ -2004,6 +2004,7 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 	if (mtk_i2c_readw(i2c, OFFSET_TIMING) == 0 ||
 		(i2c->ch_offset_i2c == i2c->i2c_offset_ap &&
 		 (!(mtk_i2c_readw(i2c, OFFSET_MCU_INTR) & I2C_MCU_INTR_EN) ||
+		  !(mtk_i2c_readw_shadow(i2c, OFFSET_MULTI_DMA) & SHADOW_REG_MODE) ||
 		  (mtk_i2c_readw(i2c, OFFSET_START) & I2C_RESUME_ARBIT))) ||
 		(isDMA && readl(i2c->pdmabase + OFFSET_CON) == I2C_DMA_CON_DEFAULT_VALUE)) {
 		mtk_i2c_init_hw(i2c);
@@ -2263,9 +2264,13 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 		if (left_num >= 1)
 			start_reg |= I2C_RS_MUL_CNFG;
 	}
-	/* Match legacy 4.19 i2c-mtk: ensure AP MCU intr routing is armed right before start */
-	if (i2c->ch_offset_i2c == i2c->i2c_offset_ap)
-		mtk_i2c_writew(i2c, I2C_MCU_INTR_EN, OFFSET_MCU_INTR);
+	/* Match legacy 4.19 i2c-mtk: ensure shadow reg mode and AP MCU intr routing are armed right before start */
+	if (i2c->ch_offset_i2c == i2c->i2c_offset_ap) {
+		if (!(mtk_i2c_readw_shadow(i2c, OFFSET_MULTI_DMA) & SHADOW_REG_MODE))
+			mtk_i2c_config_multi_host(i2c);
+		else
+			mtk_i2c_writew(i2c, I2C_MCU_INTR_EN, OFFSET_MCU_INTR);
+	}
 	/* flush before sending i2c start */
 	mb();
 	if ((i2c->ch_offset_i2c == i2c->i2c_offset_scp) &&
@@ -2362,6 +2367,8 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 			mtk_i2c_writew_shadow(i2c, I2C_FSM_RST | I2C_SOFT_RST, OFFSET_SOFTRESET);
 			udelay(50);
 			mtk_i2c_writew_shadow(i2c, I2C_CHN_CLR_FLAG, OFFSET_SOFTRESET);
+			if (i2c->ch_offset_i2c == i2c->i2c_offset_ap)
+				mtk_i2c_config_multi_host(i2c);
 			intr_stat_reg_chn = mtk_i2c_readw_shadow(i2c, OFFSET_INTR_STAT);
 			if (intr_stat_reg_chn & I2C_CONFERR)
 				mtk_i2c_writew_shadow(i2c, I2C_CONFERR, OFFSET_INTR_STAT);
@@ -2401,6 +2408,8 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 			udelay(50);
 			mtk_i2c_writew_shadow(i2c, I2C_CHN_CLR_FLAG,
 					      OFFSET_SOFTRESET);
+			if (i2c->ch_offset_i2c == i2c->i2c_offset_ap)
+				mtk_i2c_config_multi_host(i2c);
 			intr_stat_reg_chn = mtk_i2c_readw_shadow(i2c, OFFSET_INTR_STAT);
 			if (intr_stat_reg_chn & I2C_CONFERR)
 				mtk_i2c_writew_shadow(i2c, I2C_CONFERR,
