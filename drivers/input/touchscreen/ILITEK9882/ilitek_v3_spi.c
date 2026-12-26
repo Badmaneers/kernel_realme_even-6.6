@@ -446,15 +446,6 @@ static int ilitek_spi_probe(struct spi_device *spi)
 	container_of(to_spi_driver(spi->dev.driver),
 		struct touch_bus_info, bus_driver);
 
-	if (!saved_command_line ||
-	    (!strstr(saved_command_line, "ilt9882n") &&
-	     !strstr(saved_command_line, "ilt7807s") &&
-	     !strstr(saved_command_line, "ili9882n") &&
-	     !strstr(saved_command_line, "ili7807s"))) {
-		ILI_INFO("non-ilitek lcm detected on cmdline, skipping probe\n");
-		return -ENODEV;
-	}
-
 	ILI_INFO("ilitek spi probe\n");
 
 	if (!spi) {
