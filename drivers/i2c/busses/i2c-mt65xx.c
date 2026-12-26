@@ -2348,7 +2348,6 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 	}
 
 	if (ret == 0) {
-		u16 start_reg = mtk_i2c_readw(i2c, OFFSET_START);
 		intr_stata = mtk_i2c_readw(i2c, OFFSET_INTR_STAT);
 		intr_mask = mtk_i2c_readw(i2c, OFFSET_INTR_MASK);
 		mtk_i2c_writew(i2c, 0, OFFSET_INTR_MASK);
@@ -2369,10 +2368,6 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 			mtk_i2c_writew(i2c, I2C_FIFO_ADDR_CLR, OFFSET_FIFO_ADDR_CLR);
 		}
 		mtk_i2c_init_hw(i2c);
-		if ((i2c->ch_offset_i2c) && (start_reg & I2C_RESUME_ARBIT)) {
-			mtk_i2c_writew_shadow(i2c, I2C_RESUME_ARBIT, OFFSET_START);
-			dev_info(i2c->dev, "bus channel transferred\n");
-		}
 		intr_statb = mtk_i2c_readw(i2c, OFFSET_INTR_STAT);
 
 		if (i2c->ch_offset_i2c == i2c->i2c_offset_ap)
@@ -2386,8 +2381,6 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 	}
 
 	if (i2c->irq_stat & (I2C_HS_NACKERR | I2C_ACKERR)) {
-		u16 start_reg = mtk_i2c_readw(i2c, OFFSET_START);
-
 		i2c->last_addr = mtk_i2c_readw(i2c, OFFSET_SLAVE_ADDR1);
 		dev_info(i2c->dev, "addr: %x, transfer ACK error\n", msgs->addr);
 		if (i2c->ch_offset_i2c != 0) {
@@ -2402,10 +2395,6 @@ static int mtk_i2c_do_transfer(struct mtk_i2c *i2c, struct i2c_msg *msgs,
 				       OFFSET_FIFO_ADDR_CLR);
 		}
 		mtk_i2c_init_hw(i2c);
-		if ((i2c->ch_offset_i2c) && (start_reg & I2C_RESUME_ARBIT)) {
-			mtk_i2c_writew_shadow(i2c, I2C_RESUME_ARBIT, OFFSET_START);
-			dev_info(i2c->dev, "bus channel transferred\n");
-		}
 		return -ENXIO;
 	}
 	if ((i2c->op != I2C_MASTER_WR) &&
