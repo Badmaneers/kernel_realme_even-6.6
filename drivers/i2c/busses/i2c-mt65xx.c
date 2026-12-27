@@ -4,6 +4,7 @@
  * Author: Xudong Chen <xudong.chen@mediatek.com>
  */
 
+#include <linux/arm-smccc.h>
 #include <linux/clk.h>
 #include <linux/completion.h>
 #include <linux/delay.h>
@@ -28,6 +29,11 @@
 #include <linux/slab.h>
 #include <linux/spinlock.h>
 #include <linux/sched/clock.h>
+#include <linux/soc/mediatek/mtk_sip_svc.h>
+#ifndef MTK_SIP_I2C_CONTROL
+#define MTK_SIP_I2C_CONTROL		MTK_SIP_SMC_CMD(0x2A0)
+#endif
+#define MTK_V2_OFFSET_MULTI_DMA		0xf8c
 #ifdef OPLUS_FEATURE_CHG_BASIC
 #include "../../misc/mediatek/include/mt-plat/mtk_boot_common.h"
 #endif
@@ -893,6 +899,12 @@ static void mtk_i2c_clock_disable(struct mtk_i2c *i2c)
 
 static void mtk_i2c_config_multi_host(struct mtk_i2c *i2c)
 {
+	struct arm_smccc_res res;
+
+	/* On MT6768, V2_OFFSET_MULTI_DMA (0xf8c) is ATF-protected; match 4.19 i2c-mtk. */
+	arm_smccc_smc(MTK_SIP_I2C_CONTROL, i2c->adap.nr,
+		      MTK_V2_OFFSET_MULTI_DMA, SHADOW_REG_MODE,
+		      0, 0, 0, 0, &res);
 	mtk_i2c_writew_shadow(i2c, SHADOW_REG_MODE, OFFSET_MULTI_DMA);
 	/* Make sure shadow reg mode is ready before writing register */
 	mb();
