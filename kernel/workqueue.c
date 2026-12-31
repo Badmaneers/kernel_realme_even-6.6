@@ -6008,6 +6008,30 @@ out_unlock:
 	return ret;
 }
 
+static int __init wq_affine_unbound_to_little(void)
+{
+	cpumask_var_t lp_mask;
+	int cpu;
+
+	if (!cpumask_empty(&wq_cmdline_cpumask))
+		return 0;
+
+	if (!zalloc_cpumask_var(&lp_mask, GFP_KERNEL))
+		return -ENOMEM;
+
+	for_each_possible_cpu(cpu) {
+		if (arch_scale_cpu_capacity(cpu) < SCHED_CAPACITY_SCALE)
+			cpumask_set_cpu(cpu, lp_mask);
+	}
+
+	if (!cpumask_empty(lp_mask))
+		workqueue_set_unbound_cpumask(lp_mask);
+
+	free_cpumask_var(lp_mask);
+	return 0;
+}
+late_initcall(wq_affine_unbound_to_little);
+
 static int parse_affn_scope(const char *val)
 {
 	int i;
