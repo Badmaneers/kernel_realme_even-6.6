@@ -1448,6 +1448,20 @@ static void __init rcu_boot_init_nocb_percpu_data(struct rcu_data *rdp)
  * rcuo CB kthread, spawn it.  Additionally, if the rcuo GP kthread
  * for this CPU's group has not yet been created, spawn it as well.
  */
+static void rcu_nocb_pin_to_little(struct task_struct *t)
+{
+	struct cpumask lp_mask;
+	int i;
+
+	cpumask_clear(&lp_mask);
+	for_each_possible_cpu(i) {
+		if (arch_scale_cpu_capacity(i) < SCHED_CAPACITY_SCALE)
+			cpumask_set_cpu(i, &lp_mask);
+	}
+	if (!cpumask_empty(&lp_mask))
+		set_cpus_allowed_ptr(t, &lp_mask);
+}
+
 static void rcu_spawn_cpu_nocb_kthread(int cpu)
 {
 	struct rcu_data *rdp = per_cpu_ptr(&rcu_data, cpu);
@@ -1476,6 +1490,7 @@ static void rcu_spawn_cpu_nocb_kthread(int cpu)
 		WRITE_ONCE(rdp_gp->nocb_gp_kthread, t);
 		if (kthread_prio)
 			sched_setscheduler_nocheck(t, SCHED_FIFO, &sp);
+		rcu_nocb_pin_to_little(t);
 	}
 	mutex_unlock(&rdp_gp->nocb_gp_kthread_mutex);
 
@@ -1487,6 +1502,8 @@ static void rcu_spawn_cpu_nocb_kthread(int cpu)
 
 	if (IS_ENABLED(CONFIG_RCU_NOCB_CPU_CB_BOOST) && kthread_prio)
 		sched_setscheduler_nocheck(t, SCHED_FIFO, &sp);
+
+	rcu_nocb_pin_to_little(t);
 
 	WRITE_ONCE(rdp->nocb_cb_kthread, t);
 	WRITE_ONCE(rdp->nocb_gp_kthread, rdp_gp->nocb_gp_kthread);
