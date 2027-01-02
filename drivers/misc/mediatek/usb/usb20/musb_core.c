@@ -3130,6 +3130,9 @@ EXPORT_SYMBOL(is_usb_rdy);
 #define PHY_MODE_BC11_SW_SET 1
 #define PHY_MODE_BC11_SW_CLR 2
 
+static atomic_t bc12_in_progress = ATOMIC_INIT(0);
+static void issue_connection_work(int ops);
+
 void Charger_Detect_Init(void)
 {
 #if defined(CONFIG_OPLUS_CHG) || defined(OPLUS_FEATURE_CHG_BASIC)
@@ -3137,6 +3140,8 @@ void Charger_Detect_Init(void)
 		return;
 	}
 #endif
+
+	atomic_set(&bc12_in_progress, 1);
 
 	usb_prepare_enable_clock(true);
 
@@ -3166,6 +3171,13 @@ void Charger_Detect_Release(void)
 	udelay(1);
 
 	usb_prepare_enable_clock(false);
+
+	atomic_set(&bc12_in_progress, 0);
+
+	/* Re-run any USB device connect deferred while BC1.2 held D+/D-. */
+	if (mtk_musb && mtk_musb->st_wq && !mtk_musb->is_host &&
+	    mtk_musb->usb_connected)
+		issue_connection_work(CONNECTION_OPS_CHECK);
 
 	DBG(0, "%s\n", __func__);
 }
@@ -4021,6 +4033,10 @@ void do_connection_work(struct work_struct *data)
 	}
 
 	if (!mtk_musb->power && (usb_on == true)) {
+		if (atomic_read(&bc12_in_progress)) {
+			DBG(0, "BC1.2 in progress, deferring USB connect\n");
+			goto exit;
+		}
 		/* enable usb */
 		if (!mtk_musb->usb_lock->active) {
 			__pm_stay_awake(mtk_musb->usb_lock);
@@ -4102,6 +4118,7 @@ EXPORT_SYMBOL(mt_usb_connect);
 void mt_usb_disconnect(void)
 {
 	DBG(0, "[MUSB] USB disconnect\n");
+	atomic_set(&bc12_in_progress, 0);
 	if (mtk_musb)
 		mtk_musb->usb_connected = 0;
 	issue_connection_work(CONNECTION_OPS_DISC);
