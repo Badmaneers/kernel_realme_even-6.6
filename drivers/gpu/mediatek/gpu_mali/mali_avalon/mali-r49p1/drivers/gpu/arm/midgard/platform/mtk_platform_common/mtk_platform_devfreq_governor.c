@@ -9,6 +9,7 @@
 #include <backend/gpu/mali_kbase_pm_defs.h>
 #include "governor.h"
 #include <platform/mtk_platform_common/mtk_platform_devfreq_governor.h>
+#include <linux/pm_qos.h>
 #include <mtk_gpufreq.h>
 
 static int mtk_devfreq_governor_get_target_freq(struct devfreq *df,
@@ -89,11 +90,24 @@ static int mtk_devfreq_governor_target(struct device *dev,
 	}
 
 #if defined(CONFIG_MTK_GPUFREQ_V2)
+	unsigned long min_khz, max_khz;
+	int ceil_idx, floor_idx;
+
 	(void)(pow);
 	(void)(opp_idx);
 	(void)(resume);
 
 	gpufreq_set_limit(TARGET_DEFAULT, LIMIT_THERMAL_AP, freq_khz, GPUPPM_KEEP_IDX);
+
+	min_khz = dev_pm_qos_read_value(dev, DEV_PM_QOS_MIN_FREQUENCY);
+	max_khz = dev_pm_qos_read_value(dev, DEV_PM_QOS_MAX_FREQUENCY);
+	ceil_idx = (max_khz > 0 && max_khz < FREQ_QOS_MAX_DEFAULT_VALUE) ?
+		gpufreq_get_oppidx_by_freq(TARGET_DEFAULT, max_khz) :
+		GPUPPM_RESET_IDX;
+	floor_idx = (min_khz > 0) ?
+		gpufreq_get_oppidx_by_freq(TARGET_DEFAULT, min_khz) :
+		GPUPPM_RESET_IDX;
+	gpufreq_set_limit(TARGET_DEFAULT, LIMIT_APIBOOST, ceil_idx, floor_idx);
 
 	kbdev->current_nominal_freq =
 		gpufreq_get_cur_freq(TARGET_DEFAULT) * 1000; /* khz to hz*/
