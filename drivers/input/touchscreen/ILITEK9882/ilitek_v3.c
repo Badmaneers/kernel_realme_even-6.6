@@ -701,6 +701,7 @@ int ili_report_handler(void)
 	u8 *trdata = NULL;
 	int rlen = 0;
 	int tmp = debug_en;
+	bool ws_held = false;
 
 	/* Just in case these stats couldn't be blocked in top half context */
 	if (!ilits->report || atomic_read(&ilits->tp_reset) ||
@@ -720,6 +721,7 @@ int ili_report_handler(void)
 
 	if (ilits->actual_tp_mode == P5_X_FW_GESTURE_MODE) {
 		__pm_stay_awake(ilits->ws);
+		ws_held = true;
 
 		if (ilits->pm_suspend) {
 			/* Waiting for pm resume completed */
@@ -837,7 +839,7 @@ out:
 		ili_wq_ctrl(WQ_BAT, ENABLE);
 	}
 
-	if (ilits->actual_tp_mode == P5_X_FW_GESTURE_MODE)
+	if (ws_held)
 		__pm_relax(ilits->ws);
 	return ret;
 }
